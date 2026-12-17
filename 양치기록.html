@@ -331,8 +331,11 @@
     background: linear-gradient(180deg, #FFE98A, #FFC531); border: 0.5vh solid #3D3A4B; box-shadow: 0 0.6vh 0 #3D3A4B;
     font-size: 6vh; font-weight: 900; display: grid; place-items: center; color: #3D3A4B;
   }
-  .guide-pic { height: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; flex: none; }
-  .guide-pic img { height: 100%; width: 100%; object-fit: contain; filter: drop-shadow(0 1vh 1.2vh rgba(61,58,75,0.14)); animation: guideIn 0.4s ease-out 1; }
+  .guide-pic {
+    height: min(100%, 58vh); aspect-ratio: 1 / 1; display: grid; place-items: center; flex: none; box-sizing: border-box;
+    background: #fff; border-radius: 4vh; padding: 3vh; box-shadow: inset 0 0 0 0.5vh #F1E8D8;
+  }
+  .guide-pic img { height: 100%; width: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(0 1vh 1.2vh rgba(61,58,75,0.14)); animation: guideIn 0.4s ease-out 1; }
   .guide-pic .emoji { font-size: 30vh; animation: guideIn 0.4s ease-out 1; }
   .guide-text { font-size: 7.4vh; font-weight: 900; letter-spacing: -0.04em; line-height: 1.3; color: #3D3A4B; max-width: 60vh; }
   .guide-text small { display: block; font-size: 0.55em; color: var(--sub); font-weight: 800; margin-top: 1.6vh; }
@@ -1198,9 +1201,9 @@
     { id: 'lion',      name: '사자',     emoji: '🦁', box: [1294, 99, 234, 222] },
     { id: 'tiger',     name: '호랑이',   emoji: '🐯', box: [23, 350, 204, 180] },
     { id: 'elephant',  name: '코끼리',   emoji: '🐘', box: [228, 361, 250, 166] },
-    { id: 'giraffe',   name: '기린',     emoji: '🦒', box: [478, 323, 177, 213] },
+    { id: 'giraffe',   name: '기린',     emoji: '🦒', box: [478, 323, 177, 213], img: 'images/animal-giraffe.png' },   // 따로 받은 그림 (뿔이 잘리지 않게)
     { id: 'zebra',     name: '얼룩말',   emoji: '🦓', box: [673, 336, 177, 200] },
-    { id: 'monkey',    name: '원숭이',   emoji: '🐵', box: [850, 352, 223, 179] },
+    { id: 'monkey',    name: '원숭이',   emoji: '🐵', box: [850, 352, 223, 179], img: 'images/animal-monkey.png' },
     // 코알라는 왼쪽 아래에 원숭이 귀가 조금 걸쳐 있어 그 부분을 잘라 냄
     { id: 'koala',     name: '코알라',   emoji: '🐨', box: [1074, 354, 236, 176], clip: 'polygon(0 0,100% 0,100% 100%,7.5% 100%,7.5% 40%,0 40%)' },
     { id: 'penguin',   name: '펭귄',     emoji: '🐧', box: [1310, 358, 207, 175] },
@@ -1233,6 +1236,9 @@
     const a = ANIMAL_BY_ID[s.id] || ANIMAL_BY_NAME[s.name];
     if (!a || !sheetOK) {
       return `<span class="emoji" style="font-size:${size * 0.85}vh">${s.emoji}</span>`;
+    }
+    if (a.img) {   // 따로 받은 한 장짜리 그림
+      return `<img class="sprite" src="${a.img}" alt="${a.name}" style="width:${size}vh;height:${size}vh;object-fit:contain">`;
     }
     const [x, y, w, h] = a.box;
     const k = size / Math.max(w, h);
