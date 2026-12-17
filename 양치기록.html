@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>치카 동물 히어로즈</title>
+<meta name="description" content="양치하고 세균 괴물을 물리치는 우리 반 점심 양치 기록 앱">
+<meta property="og:type" content="website">
+<meta property="og:title" content="치카 왕국 · 치카 동물 히어로즈">
+<meta property="og:description" content="양치하고 세균 괴물을 물리치는 우리 반 점심 양치 기록 앱">
+<meta property="og:image" content="images/preview.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
@@ -75,6 +81,13 @@
   .setup-box h1 { font-size: 5vh; font-weight: 800; }
   .setup-box p { font-size: 2.6vh; line-height: 1.6; color: var(--sub); font-weight: 500; }
   .setup-box p b { color: var(--ink); }
+  .class-size { display: flex; align-items: center; gap: 1.6vh; font-size: 3.4vh; font-weight: 900; }
+  .class-size b { font-size: 6vh; min-width: 8vh; text-align: center; color: var(--mint-d); }
+  .size-btn {
+    width: 7vh; height: 7vh; border-radius: 50%; background: #fff; box-shadow: var(--shadow);
+    font-size: 5vh; font-weight: 900; line-height: 1; display: grid; place-items: center;
+  }
+  .size-btn:disabled { opacity: 0.3; }
   .setup-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.2vh; }
   .setup-cell {
     background: var(--card); border-radius: 1.6vh; box-shadow: var(--shadow); min-width: 0;
@@ -132,7 +145,7 @@
     border-radius: 3vh; box-shadow: var(--shadow);
     display: flex; flex-direction: column; gap: 1.2vh; padding: 1.4vh 4vh 2.2vh;
   }
-  .monster-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 3vh; }
+  .monster-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 2vh; }
   .monster-pic { height: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; flex: none; }
   .monster-img {
     height: 100%; width: 100%; object-fit: contain;
@@ -140,9 +153,9 @@
     transform-origin: center bottom;
   }
   .monster-fallback { font-size: 15vh; }
-  .monster-text { display: flex; flex-direction: column; gap: 1.2vh; min-width: 0; }
+  .monster-text { display: flex; flex-direction: column; gap: 1.2vh; min-width: 0; flex: 1; }
   .monster-title { display: flex; align-items: center; gap: 1.4vh; }
-  .monster-name { font-size: 6vh; color: #fff; line-height: 1.1; white-space: nowrap; }
+  .monster-name { font-size: 4.6vh; color: #fff; line-height: 1.15; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0.4vh 0.6vh 0.8vh; }
   .monster-caption { font-size: 2.8vh; font-weight: 800; color: var(--sub); }
 
   /* 게임 글씨: 하얀(또는 노란) 글자 + 굵은 남색 외곽선 + 아래 그림자 */
@@ -186,7 +199,7 @@
   @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035, 0.975); } }
 
   /* 마감 타이머 (게임 시계) */
-  .clock { margin-left: auto; align-self: flex-end; display: flex; flex-direction: column; align-items: center; gap: 0.6vh; flex: none; }
+  .clock { margin-left: auto; align-self: stretch; justify-content: flex-end; display: flex; flex-direction: column; align-items: center; gap: 0.6vh; flex: none; }
   .clock-label { font-size: 2.8vh; font-weight: 800; color: var(--sub); }
   .clock-time {
     min-width: 20vh; text-align: center; font-variant-numeric: tabular-nums;
@@ -239,11 +252,13 @@
   @keyframes dmg { 0% { opacity: 0; transform: translateY(1vh) scale(0.6); } 25% { opacity: 1; transform: translateY(-1vh) scale(1.15); } 100% { opacity: 0; transform: translateY(-5vh) scale(1); } }
 
   /* 선생님용 작은 버튼: 일부러 오른쪽 위 높은 곳에 */
-  .teacher-tools { position: absolute; top: 1.8vh; right: 2.4vh; display: flex; gap: 1vh; align-items: center; }
+  .teacher-tools { display: flex; gap: 0.6vh; align-items: center; margin-bottom: auto; }
   .icon-btn {
-    width: 5.4vh; height: 5.4vh; border-radius: 1.4vh; background: rgba(255,255,255,0.7);
-    font-size: 2.8vh; color: var(--sub);
+    width: 5.2vh; height: 5.2vh; border-radius: 1.4vh; background: #fff;
+    font-size: 3vh; color: var(--sub); display: grid; place-items: center;
   }
+  .icon-btn:active { transform: scale(0.94); }
+  .clock-label:empty { display: none; }
   .tool-btn {
     height: 5.4vh; padding: 0 2vh; border-radius: 1.4vh; background: rgba(255,255,255,0.85);
     box-shadow: var(--shadow); font-size: 2.4vh; font-weight: 700; color: var(--sub);
@@ -252,7 +267,7 @@
   .icon-btn { box-shadow: var(--shadow); }
   .clock.class-timer .clock-time { color: #8FE3FF; }
   .clock-ico { height: 4.4vh; vertical-align: middle; margin: -1vh 0; }
-  .btn-ico { height: 4.6vh; width: 4.6vh; object-fit: contain; display: block; }
+  .btn-ico { height: 4.2vh; width: 4.2vh; object-fit: contain; display: block; }
   .clock.class-timer.hurry .clock-time { color: #FF8A7A; }
   .clock.class-timer.over .clock-time { color: #FFD84D; }
   .timer-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vh; width: 100%; }
@@ -334,6 +349,22 @@
     background: rgba(255,255,255,0.92); border-radius: 999px; padding: 0.6vh 2.6vh; box-shadow: 0 0.6vh 1.4vh rgba(30,60,120,0.2);
   }
   .map-road { display: none; }   /* 길은 그림에 이미 있음 */
+  /* 지금 싸우는 괴물에 스포트라이트: 나머지 배경을 살짝 어둡게 */
+  .map-spot {
+    position: absolute; width: 26vh; height: 26vh; border-radius: 50%; transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 300vmax rgba(30, 30, 60, 0.42), inset 0 0 4vh 2vh rgba(30, 30, 60, 0.42);
+    pointer-events: none; z-index: 1;
+  }
+  .map-node { z-index: 1; }
+  .map-node.now { z-index: 2; }
+  .map-node.now::before {   /* 빙글 도는 빛 */
+    content: ''; position: absolute; inset: -3.4vh; border-radius: 50%; z-index: -1;
+    background: conic-gradient(from 0deg, rgba(255,230,120,0.95), rgba(255,255,255,0) 25%, rgba(255,230,120,0.95) 50%, rgba(255,255,255,0) 75%, rgba(255,230,120,0.95));
+    animation: spin 6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .map-node.now .here { font-size: 3.4vh; padding: 0.8vh 2vh; border: 0.4vh solid #FFD84D; }
+  .map-castle, .map-head, .map-go { z-index: 3; }
   .credit {
     position: fixed; right: 1.2vh; bottom: 0.4vh; z-index: 50; pointer-events: none;
     font-size: 1.8vh; font-weight: 800; color: rgba(61,58,75,0.75);
@@ -388,6 +419,8 @@
     display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(3, 1fr);
     gap: 1.6vh;
   }
+  .grid > * { min-height: 0; }
+  .grid.many { gap: 1.1vh; }
   /* 동물 칸마다 은은한 파스텔 색 (5가지가 돌아가며) */
   .animal:nth-child(5n+1) { --tint: #FFE3EA; }
   .animal:nth-child(5n+2) { --tint: #FFF1C9; }
@@ -670,6 +703,10 @@
   .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vh; width: 100%; }
   .t-grid .btn { font-size: 3vh; font-weight: 900; padding: 2.4vh 1vh; }
   .row-btns { display: flex; gap: 1.4vh; width: 100%; }
+  .ask-box { z-index: 200; }
+  .ask-box h2 { text-align: center; line-height: 1.5; }
+  .ask-box h2 small { font-size: 0.7em; color: var(--sub); }
+  .ask-box .btn { font-size: 3vh; font-weight: 900; padding: 2vh 1vh; }
   .row-btns .btn { flex: 1; }
   .btn.primary { background: var(--mint-d); color: #fff; }
   .reward-card { width: 80vw; max-height: 92vh; }
@@ -694,7 +731,6 @@
   .kings-card { width: 70vw; max-height: 92vh; }
   .kings-list { display: flex; flex-wrap: wrap; gap: 1.2vh; width: 100%; max-height: 46vh; overflow: auto; justify-content: center; }
   .king { display: flex; align-items: center; gap: 1vh; padding: 0.8vh 1.6vh; border-radius: 1.4vh; background: #FFF3C4; font-size: 2.4vh; font-weight: 800; }
-  #certs { display: none; }
 
   /* ───────── 내 기록장 ───────── */
   #record {
@@ -755,22 +791,6 @@
   .video-card .g-btn { flex: 0 0 11vh; width: 40vh; }
 
   @media print {
-    body.print-certs > *:not(#certs) { display: none !important; }
-    body.print-certs #certs { display: block !important; }
-    .cert {
-      width: 100%; height: 48vh; page-break-inside: avoid; box-sizing: border-box; margin-bottom: 2vh;
-      border: 3mm double #E0A800; border-radius: 6mm; padding: 6mm 10mm; text-align: center;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm;
-      -webkit-print-color-adjust: exact; print-color-adjust: exact;
-    }
-    .cert:nth-child(2n) { page-break-after: always; }
-    .cert h1 { font-size: 34pt; font-weight: 900; }
-    .cert .c-who { font-size: 18pt; font-weight: 800; display: flex; align-items: center; gap: 4mm; }
-    .cert .c-text { font-size: 14pt; line-height: 1.7; }
-    .cert .c-date { font-size: 12pt; }
-  }
-
-  @media print {
     body { overflow: visible; background: #fff; }
     #home, #check, #celebrate, .overlay, .no-print, .save-error { display: none !important; }
     #setup { position: static; display: block; }
@@ -793,8 +813,14 @@
 <section id="setup" class="screen">
   <div class="setup-box">
     <h1>🦷 동물 친구 정하기</h1>
+    <div class="class-size no-print">
+      <span>우리 반 학생 수</span>
+      <button class="size-btn" id="btnSizeDown" aria-label="한 명 줄이기">−</button>
+      <b id="sizeNum">23</b><span>명</span>
+      <button class="size-btn" id="btnSizeUp" aria-label="한 명 늘리기">+</button>
+    </div>
     <p>
-      23명에게 동물을 무작위로 정해 줍니다. <b>"이대로 시작"을 누르면 1년 동안 바뀌지 않아요.</b><br>
+      학생 수만큼 동물을 무작위로 정해 줍니다. <b>"이대로 시작"을 누르면 1년 동안 바뀌지 않아요.</b><br>
       마음에 들 때까지 다시 섞을 수 있어요. 시작하기 전에 인쇄해 두면 아이들에게 알려 주기 좋아요.
     </p>
     <div id="setupGrid" class="setup-grid"></div>
@@ -832,6 +858,15 @@
           <div class="monster-caption" id="monsterCaption"></div>
         </div>
         <div class="clock" id="clock">
+          <!-- 선생님용 (아이 손이 닿지 않는 높이) -->
+          <div class="teacher-tools">
+                <button id="btnTimer" class="icon-btn" title="반 타이머"><img class="btn-ico" src="images/timer.png" alt="⏱" onerror="this.replaceWith('⏱')"></button>
+                <button id="btnMap" class="icon-btn" title="왕국 지도">🗺️</button>
+                <button id="btnRewardEdit" class="icon-btn" title="학급 보상 정하기">🎁</button>
+                <button id="btnKings" class="icon-btn" title="이번 주 양치왕">🏆</button>
+                <button id="btnReset" class="icon-btn" title="초기화">🔄</button>
+                <button class="icon-btn" id="btnFull" title="전체 화면">⛶</button>
+          </div>
           <div class="clock-label" id="clockLabel"></div>
           <div class="clock-time" id="clockTime">--:--</div>
         </div>
@@ -845,12 +880,6 @@
           <div class="hp-hit" id="hpHit"></div>
         </div>
         <div class="hp-num"><b id="hpNow">0</b><small> / <span id="hpMax">0</span></small></div>
-      </div>
-      <!-- 선생님용 (아이 손이 닿지 않는 높이) -->
-      <div class="teacher-tools">
-        <button id="btnTimer" class="icon-btn" title="반 타이머"><img class="btn-ico" src="images/timer.png" alt="⏱" onerror="this.replaceWith('⏱')"></button>
-        <button id="btnTeacher" class="tool-btn" title="선생님 메뉴">⚙ 선생님</button>
-        <button class="icon-btn" id="btnFull" title="전체 화면">⛶</button>
       </div>
     </div>
   </div>
@@ -999,19 +1028,6 @@
   </div>
 </section>
 
-<!-- 선생님 메뉴 -->
-<div id="teacherMenu" class="overlay">
-  <div class="notice-card test-card">
-    <h2>⚙ 선생님 메뉴</h2>
-    <div class="t-grid">
-      <button class="btn" id="btnMap">🗺 왕국 지도</button>
-      <button class="btn" id="btnRewardEdit">🎁 학급 보상 정하기</button>
-      <button class="btn" id="btnKings">🏆 이번 주 양치왕</button>
-      <button class="btn" id="btnReset">🔄 초기화</button>
-    </div>
-    <button class="btn" id="btnTeacherClose">닫기</button>
-  </div>
-</div>
 
 <!-- 학급 보상 정하기 -->
 <div id="rewardMenu" class="overlay">
@@ -1048,14 +1064,11 @@
     <p id="kingsInfo"></p>
     <div class="kings-list" id="kingsList"></div>
     <div class="row-btns">
-      <button class="btn primary" id="btnKingsPrint">🖨 상장 인쇄</button>
       <button class="btn" id="btnKingsClose">닫기</button>
     </div>
   </div>
 </div>
 
-<!-- 상장 (인쇄할 때만 보임) -->
-<div id="certs"></div>
 
 <!-- 양치 영상 -->
 <div id="videoBox" class="overlay">
@@ -1063,6 +1076,17 @@
     <video id="videoPlayer" controls playsinline></video>
     <div class="row-btns" id="videoList"></div>
     <button class="g-btn home" id="btnVideoClose">닫기</button>
+  </div>
+</div>
+
+<!-- 확인 창 -->
+<div id="askBox" class="overlay ask-box">
+  <div class="notice-card test-card">
+    <h2 id="askText"></h2>
+    <div class="row-btns">
+      <button class="btn" id="askNo">아니요</button>
+      <button class="btn primary" id="askYes">네</button>
+    </div>
   </div>
 </div>
 
@@ -1091,7 +1115,7 @@
 
   // ───────── 설정값 (필요하면 숫자만 바꾸면 됩니다) ─────────
   const STORE_KEY = 'brushTeeth.v1';
-  const STUDENT_COUNT = 23;
+  const STUDENT_COUNT = 23;       // 처음 학생 수 (첫 설정 화면에서 바꿀 수 있음)
   const AUTO_RECORD_SECONDS = 5;   // 점검 화면에서 입력이 없으면 자동 기록까지 걸리는 시간
   const UNDO_SECONDS = 5;          // 축하 화면에서 "되돌리기" 버튼이 보이는 시간
   const NOTICE_SECONDS = 2.2;      // "오늘은 벌써 했어요!" 안내가 보이는 시간
@@ -1185,8 +1209,10 @@
   ];
 
   // index: 몇 번째 괴물인지, base: 이 괴물이 나타났을 때까지 쌓인 전체 공격력(별 합계)
-  function newMonsterState(index, base) {
-    return { index, base, unit: 'stars', maxHp: FIRST_MONSTER_HP + MONSTER_HP_STEP * index };
+  // 체력은 학생 수에 맞춰 늘고 줄어듦 (23명 = 300, 반 인원이 적으면 더 약한 괴물)
+  function newMonsterState(index, base, students = STUDENT_COUNT) {
+    const hp = Math.max(60, Math.round(FIRST_MONSTER_HP * (students || STUDENT_COUNT) / STUDENT_COUNT / 10) * 10);
+    return { index, base, unit: 'stars', maxHp: hp + MONSTER_HP_STEP * index };
   }
 
   // 받침이 있으면 '이', 없으면 '가' (충치균이 / 끈적 플라그가)
@@ -1229,7 +1255,7 @@
   function advanceMonsterIfDefeated() {
     if (monsterHp() > 0) return false;
     data.defeated.push({ index: data.monster.index, date: todayKey() });
-    data.monster = newMonsterState(data.monster.index + 1, totalDamage());
+    data.monster = newMonsterState(data.monster.index + 1, totalDamage(), data.students.length);
     save();
     return true;
   }
@@ -1258,8 +1284,8 @@
         throw new Error('형식이 맞지 않음');
       }
       // 괴물 정보가 없거나 예전 방식(양치 횟수)이면 지금 괴물을 체력 가득으로 다시 시작
-      if (!d.monster || d.monster.unit !== 'stars') d.monster = newMonsterState(d.monster ? d.monster.index : 0, totalDamage(d.records));
-      d.monster.maxHp = newMonsterState(d.monster.index, 0).maxHp;   // 체력 설정이 바뀌면 따라감
+      if (!d.monster || d.monster.unit !== 'stars') d.monster = newMonsterState(d.monster ? d.monster.index : 0, totalDamage(d.records), (d.students || []).length);
+      d.monster.maxHp = newMonsterState(d.monster.index, 0, (d.students || []).length).maxHp;   // 체력 설정이 바뀌면 따라감
       if (!Array.isArray(d.defeated)) d.defeated = [];
       return d;
     } catch (e) {
@@ -1375,13 +1401,38 @@
   let justDoneNo = null;     // 방금 양치를 기록한 번호 (대기 화면에서 통통 튀게)
   let shownHp = null;        // 게이지에 마지막으로 보여 준 체력
 
+  // ───────── 확인 창 (브라우저 기본 창 대신, 프리텐다드 글꼴) ─────────
+  function ask(msg, yes = '네') {
+    return new Promise(resolve => {
+      $('askText').innerHTML = msg;
+      $('askYes').textContent = yes;
+      $('askBox').classList.add('on');
+      const done = v => { $('askBox').classList.remove('on'); $('askYes').onclick = $('askNo').onclick = null; resolve(v); };
+      $('askYes').onclick = () => done(true);
+      $('askNo').onclick = () => done(false);
+    });
+  }
+
   // ───────── 첫 설정 ─────────
+  // 학생 수는 첫 설정에서 정함 (5~28명, 동물 그림이 28마리)
+  const MIN_STUDENTS = 5;
+  let classSize = data.students.length || STUDENT_COUNT;
+  let shuffled = [];
   function openSetup() {
-    pending = shuffle(ANIMALS).slice(0, STUDENT_COUNT)
-      .map((a, i) => ({ no: i + 1, id: a.id, name: a.name, emoji: a.emoji }));
-    renderSetup();
+    shuffled = shuffle(ANIMALS);
+    makePending();
     show('setup');
   }
+  function makePending() {
+    $('sizeNum').textContent = classSize;
+    $('btnSizeDown').disabled = classSize <= MIN_STUDENTS;
+    $('btnSizeUp').disabled = classSize >= ANIMALS.length;
+    pending = shuffled.slice(0, classSize)
+      .map((a, i) => ({ no: i + 1, id: a.id, name: a.name, emoji: a.emoji }));
+    renderSetup();
+  }
+  $('btnSizeDown').addEventListener('click', () => { if (classSize > MIN_STUDENTS) { classSize--; sfx.tap(); makePending(); } });
+  $('btnSizeUp').addEventListener('click', () => { if (classSize < ANIMALS.length) { classSize++; sfx.tap(); makePending(); } });
 
   function renderSetup() {
     $('setupGrid').innerHTML = pending.map(s =>
@@ -1392,9 +1443,10 @@
   $('btnShuffle').addEventListener('click', () => { sfx.tap(); openSetup(); });
   $('btnSetupBack').addEventListener('click', () => { sfx.tap(); openMap(); });
   $('btnPrint').addEventListener('click', () => window.print());
-  $('btnStart').addEventListener('click', () => {
-    if (!confirm('이대로 시작할까요? 시작하면 동물이 1년 동안 바뀌지 않아요.')) return;
+  $('btnStart').addEventListener('click', async () => {
+    if (!await ask('이대로 시작할까요?<br><small>시작하면 동물이 1년 동안 바뀌지 않아요.</small>', '시작')) return;
     data.students = pending;
+    data.monster.maxHp = newMonsterState(data.monster.index, 0, pending.length).maxHp;
     data.assignedAt = new Date().toISOString();
     save();
     goHome();
@@ -1410,12 +1462,15 @@
 
     const grid = $('grid');
     grid.innerHTML = '';
+    const rows = Math.ceil((data.students.length + 1) / 8);
+    const faceSize = rows <= 3 ? 12 : 8;   // 학생이 많아 4줄이면 얼굴을 조금 작게
+    grid.classList.toggle('many', rows > 3);
     data.students.forEach(s => {
       const b = document.createElement('button');
       b.className = 'animal' + (day[s.no] ? ' done' : '') + (s.no === justDoneNo && day[s.no] ? ' pop' : '');
       b.innerHTML =
         `<span class="no">${s.no}</span>` +
-        `<span class="face">${faceHTML(s, 12)}</span>` +
+        `<span class="face">${faceHTML(s, faceSize)}</span>` +
         `<span class="name"><b class="lv">Lv.${levelOf(heroExp(s.no))}</b>${s.name}</span>` +
         `<span class="done-badge">✓</span>`;
       b.addEventListener('click', () => onAnimal(s));
@@ -1423,7 +1478,9 @@
     });
 
     // 남는 칸에는 "양치 방법 보기" 버튼
-    if (data.students.length < 24) {
+    // 학생 수에 맞춰 줄 수 정하기 (한 줄에 8칸, 마지막 칸은 양치 방법)
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    {
       // 양치 방법 보기 (아이 손이 닿는 아래쪽 칸)
       const m = document.createElement('button');
       m.className = 'guide-cell';
@@ -1446,6 +1503,12 @@
         `onerror="this.replaceWith(Object.assign(document.createElement('div'), {className: 'emoji monster-fallback', textContent: '🦠'}))">`;
     }
     $('monsterName').textContent = name;
+    // 긴 이름은 칸에 맞게 글씨를 살짝 줄임 (잘리지 않게)
+    requestAnimationFrame(() => {
+      const el = $('monsterName');
+      el.style.fontSize = '';
+      if (el.scrollWidth > el.clientWidth) el.style.fontSize = (4.6 * el.clientWidth / el.scrollWidth * 0.97).toFixed(2) + 'vh';
+    });
     $('hpMax').textContent = m.maxHp;
     renderStage();
   }
@@ -1769,16 +1832,16 @@
   $('btnReset').addEventListener('click', () => $('resetMenu').classList.add('on'));
   $('btnCloseReset').addEventListener('click', closeReset);
   $('resetMenu').addEventListener('click', e => { if (e.target.id === 'resetMenu') closeReset(); });   // 바깥을 누르면 닫기
-  $('btnClearToday').addEventListener('click', () => {
-    if (!confirm('오늘 기록을 모두 지울까요?')) return;
+  $('btnClearToday').addEventListener('click', async () => {
+    if (!await ask('오늘 기록을 모두 지울까요?')) return;
     delete data.records[todayKey()];
     save();
     closeReset();
     goHome();
   });
-  $('btnResetAll').addEventListener('click', () => {
-    if (!confirm('모든 기록과 동물 배정을 지우고 처음부터 시작할까요?')) return;
-    if (!confirm('정말 모두 지울까요? 되돌릴 수 없어요.')) return;
+  $('btnResetAll').addEventListener('click', async () => {
+    if (!await ask('모든 기록과 동물 배정을 지우고<br>처음부터 시작할까요?')) return;
+    if (!await ask('정말 모두 지울까요?<br>되돌릴 수 없어요.', '모두 지우기')) return;
     data = emptyData();
     save();
     closeReset();
@@ -1828,7 +1891,7 @@
       clock.classList.add('class-timer');
       clock.classList.toggle('hurry', tl > 0 && tl <= 30);
       clock.classList.toggle('over', tl <= 0);
-      $('clockLabel').innerHTML = '<img class="clock-ico" src="images/timer.png" alt="" onerror="this.remove()"> 반 타이머';
+      $('clockLabel').textContent = '';   // 반 타이머일 때는 숫자만
       $('clockTime').innerHTML = tl > 0 ? fmtLeft(tl) : '시간 끝!';
       return;
     }
@@ -1948,7 +2011,7 @@
       const here = k === i ? `<span class="here">지금 여기! ${monsterName(k)}</span>` : '';
       const gift = k >= i ? '<span class="gift">🎁</span>' : '';
       return `<button class="map-node ${cls}${boss}" data-k="${k}" style="left:${x}%;top:${y}%">${inner}${here}${gift}<span class="num">${k + 1}</span></button>`;
-    }).join('');
+    }).join('') + (() => { const p = MAP_POINTS[i - start]; return p ? `<div class="map-spot" style="left:${p[0]}%;top:${p[1]}%"></div>` : ''; })();
     $('mapNodes').querySelectorAll('.map-node.now').forEach(b => b.addEventListener('click', () => { sfx.tap(); startPlay(); }));
     // 다른 칸을 누르면 그 스테이지의 학급 보상을 알려 줌
     $('mapNodes').querySelectorAll('.map-node:not(.now)').forEach(b => b.addEventListener('click', () => {
@@ -1966,17 +2029,11 @@
   }
 
   // 동물이 정해져 있으면 대기 화면, 아니면 동물 고르기
-  const isReady = () => data.students.length === STUDENT_COUNT;
+  const isReady = () => data.students.length > 0;
   function startPlay() { if (isReady()) goHome(); else openSetup(); }
   $('btnMapGo').addEventListener('click', () => { sfx.boing(); startPlay(); });
   $('btnMap').addEventListener('click', openMap);
 
-  // ───────── 선생님 메뉴 ─────────
-  const closeTeacher = () => $('teacherMenu').classList.remove('on');
-  $('btnTeacher').addEventListener('click', () => $('teacherMenu').classList.add('on'));
-  $('btnTeacherClose').addEventListener('click', closeTeacher);
-  $('teacherMenu').addEventListener('click', e => { if (e.target.id === 'teacherMenu') closeTeacher(); });
-  ['btnMap', 'btnReset', 'btnRewardEdit', 'btnKings'].forEach(id => $(id).addEventListener('click', closeTeacher));
 
   // ───────── 학급 보상 ─────────
   // 괴물(스테이지)을 물리칠 때마다 반 전체가 받는 보상. 선생님이 바꿀 수 있음
@@ -2121,23 +2178,6 @@
   $('btnKingsThis').addEventListener('click', () => { kingsWeek = 0; renderKings(); });
   $('btnKingsLast').addEventListener('click', () => { kingsWeek = -1; renderKings(); });
   $('btnKingsClose').addEventListener('click', () => $('kingsMenu').classList.remove('on'));
-  $('btnKingsPrint').addEventListener('click', () => {
-    const kings = kingsOf(kingsWeek);
-    if (!kings.length) { alert('상장을 받을 친구가 아직 없어요.'); return; }
-    const { mon, fri } = weekRange(kingsWeek);
-    const t = new Date();
-    $('certs').innerHTML = kings.map(k => `
-      <div class="cert">
-        <h1>✨ 반짝 양치왕 ✨</h1>
-        <div class="c-who">${faceHTML(k.s, 12)}<span>${k.s.no}번 ${k.s.name} 히어로<br>이름: ____________</span></div>
-        <div class="c-text">위 어린이는 ${mon.getMonth() + 1}월 ${mon.getDate()}일부터 ${fri.getMonth() + 1}월 ${fri.getDate()}일까지<br>
-          점심 양치를 꼼꼼히 해서 별 ${k.stars}개를 모았으므로 이 상장을 줍니다.</div>
-        <div class="c-date">${t.getFullYear()}년 ${t.getMonth() + 1}월 ${t.getDate()}일 · 치카 동물 히어로즈</div>
-      </div>`).join('');
-    document.body.classList.add('print-certs');
-    window.print();
-    document.body.classList.remove('print-certs');
-  });
 
   // ───────── 양치 영상 ─────────
   // videos 폴더에 양치영상1.mp4 ~ 양치영상5.mp4 를 넣으면 "양치 방법" 화면에 버튼이 생김 (인터넷 필요 없음)
