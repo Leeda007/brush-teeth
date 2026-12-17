@@ -268,6 +268,7 @@
   .icon-btn { box-shadow: var(--shadow); }
   .clock.class-timer .clock-time { color: #8FE3FF; }
   .clock-ico { height: 4.4vh; vertical-align: middle; margin: -1vh 0; }
+  .close-ico { height: 3.4vh; width: 3.4vh; vertical-align: middle; margin: -0.6vh 0.8vh 0 0; }
   .btn-ico { height: 4.2vh; width: 4.2vh; object-fit: contain; display: block; }
   .clock.class-timer.hurry .clock-time { color: #FF8A7A; }
   .clock.class-timer.over .clock-time { color: #FFD84D; }
@@ -862,10 +863,10 @@
           <!-- 선생님용 (아이 손이 닿지 않는 높이) -->
           <div class="teacher-tools">
                 <button id="btnTimer" class="icon-btn" title="반 타이머"><img class="btn-ico" src="images/timer.png" alt="⏱" onerror="this.replaceWith('⏱')"></button>
-                <button id="btnMap" class="icon-btn" title="왕국 지도">🗺️</button>
-                <button id="btnRewardEdit" class="icon-btn" title="학급 보상 정하기">🎁</button>
-                <button id="btnKings" class="icon-btn" title="이번 주 양치왕">🏆</button>
-                <button id="btnReset" class="icon-btn" title="초기화">🔄</button>
+                <button id="btnMap" class="icon-btn" title="왕국 지도"><img class="btn-ico" src="images/icon-map.png" alt="🗺️"></button>
+                <button id="btnRewardEdit" class="icon-btn" title="학급 보상 정하기"><img class="btn-ico" src="images/icon-gift.png" alt="🎁"></button>
+                <button id="btnKings" class="icon-btn" title="이번 주 양치왕"><img class="btn-ico" src="images/icon-king.png" alt="🏆"></button>
+                <button id="btnReset" class="icon-btn" title="초기화"><img class="btn-ico" src="images/icon-reset.png" alt="🔄"></button>
                 <button class="icon-btn" id="btnFull" title="전체 화면">⛶</button>
           </div>
           <div class="clock-label" id="clockLabel"></div>
@@ -998,7 +999,7 @@
       <button class="btn" data-min="20">20분</button>
     </div>
     <button class="btn danger" id="btnTimerStop">타이머 끄기</button>
-    <button class="btn" id="btnTimerClose">닫기</button>
+    <button class="btn" id="btnTimerClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
   </div>
 </div>
 
@@ -1039,7 +1040,7 @@
     <div class="row-btns">
       <button class="btn" id="btnRewardDefault">처음 보상으로</button>
       <button class="btn primary" id="btnRewardSave">저장</button>
-      <button class="btn" id="btnRewardClose">닫기</button>
+      <button class="btn" id="btnRewardClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
     </div>
   </div>
 </div>
@@ -1065,7 +1066,7 @@
     <p id="kingsInfo"></p>
     <div class="kings-list" id="kingsList"></div>
     <div class="row-btns">
-      <button class="btn" id="btnKingsClose">닫기</button>
+      <button class="btn" id="btnKingsClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
     </div>
   </div>
 </div>
@@ -1076,7 +1077,7 @@
   <div class="video-card">
     <video id="videoPlayer" controls playsinline></video>
     <div class="row-btns" id="videoList"></div>
-    <button class="g-btn home" id="btnVideoClose">닫기</button>
+    <button class="g-btn home" id="btnVideoClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
   </div>
 </div>
 
@@ -1106,7 +1107,7 @@
     <p>지운 기록은 되돌릴 수 없어요.</p>
     <button class="btn" id="btnClearToday">오늘 기록만 지우기</button>
     <button class="btn danger" id="btnResetAll">모두 처음부터 (모든 기록 지우고 동물 다시 정하기)</button>
-    <button class="btn" id="btnCloseReset">닫기</button>
+    <button class="btn" id="btnCloseReset"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
   </div>
 </div>
 
