@@ -228,6 +228,7 @@
     box-shadow: inset 0 -0.7vh 0 rgba(0,0,0,0.25);
   }
   .clock-time small { font-size: 0.45em; margin-left: 0.15em; }
+  .clock-idle { display: block; font-size: 2.6vh; line-height: 1.35; letter-spacing: -0.02em; color: #fff; padding: 0.9vh 0; cursor: pointer; }
   .clock.hurry .clock-time { color: #FF8A7A; }
   .clock.over .clock-time { color: #BDEFD3; }
 
@@ -2058,25 +2059,10 @@
       $('clockTime').innerHTML = tl > 0 ? fmtLeft(tl) : '시간 끝!';
       return;
     }
-    clock.classList.remove('class-timer');
-
-    const close = new Date(now);
-    close.setHours(CLOSE_HOUR, CLOSE_MINUTE, 0, 0);
-    const left = Math.ceil((close - now) / 1000);   // 남은 초
-    let label, time;
-    if (left <= 0) {
-      label = '오늘 기록'; time = '끝!';
-    } else if (left > COUNTDOWN_MINUTES * 60) {
-      label = '⏰ 기록 마감';
-      time = `${CLOSE_HOUR > 12 ? CLOSE_HOUR - 12 : CLOSE_HOUR}<small>시</small> ${CLOSE_MINUTE}<small>분</small>`;
-    } else {
-      label = '⏰ 마감까지';
-      time = fmtLeft(left);
-    }
-    clock.classList.toggle('hurry', left > 0 && left <= HURRY_MINUTES * 60);
-    clock.classList.toggle('over', left <= 0);
-    $('clockLabel').textContent = label;
-    $('clockTime').innerHTML = time;
+    // 타이머가 꺼져 있을 때: 선생님께 타이머를 누르라고 안내 (점심 마감 시각은 쓰지 않음)
+    clock.classList.remove('class-timer', 'hurry', 'over');
+    $('clockLabel').textContent = '';
+    $('clockTime').innerHTML = '<span class="clock-idle">⏱ 타이머를 눌러<br>시간을 정해요</span>';
   }
   updateClock();
   setInterval(() => {
@@ -2099,6 +2085,7 @@
   // ───────── 반 타이머 (선생님용) ─────────
   const closeTimerMenu = () => $('timerMenu').classList.remove('on');
   $('btnTimer').addEventListener('click', () => $('timerMenu').classList.add('on'));
+  $('clockTime').addEventListener('click', e => { if (e.target.closest('.clock-idle')) $('timerMenu').classList.add('on'); });   // 안내 글씨를 눌러도 타이머가 열림
   $('btnTimerClose').addEventListener('click', closeTimerMenu);
   $('timerMenu').addEventListener('click', e => { if (e.target.id === 'timerMenu') closeTimerMenu(); });
   document.querySelectorAll('#timerMenu [data-min]').forEach(b => b.addEventListener('click', () => {
