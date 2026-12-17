@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>치카 동물 히어로즈</title>
+<!-- 글꼴: 프리텐다드 (인터넷 없이도 보이도록 파일 안에 담아 둠) -->
+<link rel="stylesheet" href="fonts/pretendard.css">
+<!--
+  점심 양치 기록 — 1단계 (기록 뼈대)
+  - 첫 설정: 23명에게 동물 무작위 배정
+  - 대기 화면 → 내 동물 터치 → 점검 그림 체크 → "완료!" (또는 5초 뒤 자동 기록)
+  - 축하 화면 + 5초 되돌리기
+  - 기록은 이 브라우저 안(localStorage)에 저장
+-->
+<style>
+  :root {
+    --bg: #FFF8EE;
+    --card: #FFFFFF;
+    --ink: #3D3A4B;
+    --sub: #8A8599;
+    --mint: #DDF5EA;
+    --mint-d: #3FAF85;
+    --sky: #D9ECFF;
+    --sky-d: #4D8FD6;
+    --pink: #FFE1E8;
+    --star: #FFC531;
+    --shadow: 0 0.4vh 1.4vh rgba(61, 58, 75, 0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Pretendard", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Segoe UI Emoji", sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    background: var(--bg);
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .emoji { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
+  .sprite { display: inline-block; background-repeat: no-repeat; flex: none; }
+  .face { display: flex; align-items: center; justify-content: center; }
+  button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+
+  .screen { position: fixed; inset: 0; display: none; }
+  .screen.on { display: flex; }
+
+  /* 공통 버튼 */
+  .btn {
+    background: var(--card); border-radius: 2vh; box-shadow: var(--shadow);
+    padding: 1.8vh 3.4vh; font-size: 3vh; font-weight: 700;
+  }
+  .btn.primary { background: var(--mint-d); color: #fff; }
+  .btn.danger { background: #FFE4E1; color: #C2453A; }
+  .btn:active { transform: scale(0.97); }
+
+  /* 저장 실패 알림 */
+  .save-error {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: #C2453A; color: #fff; text-align: center;
+    font-size: 2.4vh; font-weight: 700; padding: 1vh;
+  }
+
+  /* ───────── 첫 설정 ───────── */
+  #setup { align-items: center; justify-content: center; overflow: auto; }
+  .setup-box { width: 92vw; max-height: 96vh; display: flex; flex-direction: column; gap: 2vh; }
+  .setup-box h1 { font-size: 5vh; font-weight: 800; }
+  .setup-box p { font-size: 2.6vh; line-height: 1.6; color: var(--sub); font-weight: 500; }
+  .setup-box p b { color: var(--ink); }
+  .setup-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.2vh; }
+  .setup-cell {
+    background: var(--card); border-radius: 1.6vh; box-shadow: var(--shadow); min-width: 0;
+    display: flex; align-items: center; gap: 0.8vh; padding: 1vh 1.2vh;
+  }
+  .setup-cell .no { font-weight: 800; font-size: 3vh; min-width: 3.8vh; }
+  .setup-cell .emoji { font-size: 5vh; }
+  .setup-cell .name { font-size: 2.4vh; color: var(--sub); white-space: nowrap; }
+  .setup-actions { display: flex; gap: 2vh; justify-content: flex-end; }
+
+  /* ───────── 터치 높이 원칙 ─────────
+     초1 아이들 손이 닿도록, 아이가 누르는 것은 모두 화면 아래쪽(위에서 약 1/3 아래)에만 둡니다.
+     화면 위쪽에는 보기만 하는 정보(제목, 괴물, 숫자)와 선생님용 작은 버튼만 둡니다. */
+
+  /* ───────── 대기 화면 ───────── */
+  #home {
+    flex-direction: column; padding: 2vh 2.4vh 2.4vh; gap: 2vh;
+    /* 하늘색 바탕 + 비누 거품 (움직이지 않음) */
+    --bub: rgba(255, 255, 255, 0.85);
+    --rim: rgba(120, 185, 240, 0.35);
+    background:
+      radial-gradient(circle at 3% 6%,   var(--bub) 0 3.2vh, var(--rim) 3.2vh 3.7vh, transparent 3.8vh),
+      radial-gradient(circle at 9% 2%,   var(--bub) 0 1.4vh, var(--rim) 1.4vh 1.8vh, transparent 1.9vh),
+      radial-gradient(circle at 97% 4%,  var(--bub) 0 2.4vh, var(--rim) 2.4vh 2.9vh, transparent 3vh),
+      radial-gradient(circle at 36% 33%, var(--bub) 0 1.1vh, var(--rim) 1.1vh 1.5vh, transparent 1.6vh),
+      radial-gradient(circle at 62% 32%, var(--bub) 0 0.9vh, var(--rim) 0.9vh 1.3vh, transparent 1.4vh),
+      radial-gradient(circle at 99% 55%, var(--bub) 0 3vh, var(--rim) 3vh 3.5vh, transparent 3.6vh),
+      radial-gradient(circle at 1% 78%,  var(--bub) 0 2.6vh, var(--rim) 2.6vh 3.1vh, transparent 3.2vh),
+      radial-gradient(circle at 48% 99%, var(--bub) 0 1.6vh, var(--rim) 1.6vh 2vh, transparent 2.1vh),
+      radial-gradient(circle at 80% 99%, var(--bub) 0 1.2vh, var(--rim) 1.2vh 1.6vh, transparent 1.7vh),
+      linear-gradient(180deg, #D6ECFF 0%, #E8F5FF 40%, #F3FAFF 100%);
+  }
+
+  /* 위쪽: 보기만 하는 정보 */
+  .home-top { flex: 0 0 30vh; display: flex; gap: 2vh; min-height: 0; }
+  .info-card {
+    flex: 0 0 34%; background: linear-gradient(160deg, #FFFFFF 0%, #FFF7E6 100%); border-radius: 3vh; box-shadow: var(--shadow);
+    padding: 2.6vh 3.4vh; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  /* 제목 + 로고 */
+  .brand { display: flex; align-items: center; gap: 1.8vh; }
+  .logo { height: 14vh; margin: -1vh 0 -1vh -1vh; aspect-ratio: 1 / 1; object-fit: contain; flex: none; filter: drop-shadow(0 0.6vh 0.8vh rgba(61,58,75,0.18)); }
+  .logo-fallback { font-size: 10vh; }
+  .brand-title { font-size: 5.8vh; line-height: 1.12; color: #fff; }
+  .brand-title span { color: #FFD84D; }
+  .count-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 2vh; }
+  .count-label { font-size: 2.8vh; color: var(--sub); font-weight: 700; line-height: 1.4; }
+  .count { font-size: 11vh; font-weight: 900; color: var(--mint-d); text-shadow: 0 0.6vh 0 rgba(47,140,100,0.25); line-height: 0.85; letter-spacing: -0.04em; }
+  .count small { font-size: 4.6vh; color: var(--sub); font-weight: 700; }
+
+  /* 세균 괴물 카드 */
+  .monster-card {
+    flex: 1; min-width: 0; position: relative;
+    background: linear-gradient(120deg, #FFFFFF 0%, #F1F9E6 100%);
+    border-radius: 3vh; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 1.2vh; padding: 1.4vh 4vh 2.2vh;
+  }
+  .monster-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 3vh; }
+  .monster-pic { height: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; flex: none; }
+  .monster-img {
+    height: 100%; width: 100%; object-fit: contain;
+    animation: breathe 3.2s ease-in-out infinite;   /* 천천히 숨 쉬듯 */
+    transform-origin: center bottom;
+  }
+  .monster-fallback { font-size: 15vh; }
+  .monster-text { display: flex; flex-direction: column; gap: 1.2vh; min-width: 0; }
+  .monster-title { display: flex; align-items: center; gap: 1.4vh; }
+  .monster-name { font-size: 6vh; color: #fff; line-height: 1.1; white-space: nowrap; }
+  .monster-caption { font-size: 2.8vh; font-weight: 800; color: var(--sub); }
+
+  /* 게임 글씨: 하얀(또는 노란) 글자 + 굵은 남색 외곽선 + 아래 그림자 */
+  .game-text {
+    font-weight: 900; letter-spacing: -0.03em;
+    --o: 0.45vh; --oc: #3D3A4B;
+    text-shadow:
+      var(--o) 0 0 var(--oc), calc(var(--o) * -1) 0 0 var(--oc), 0 var(--o) 0 var(--oc), 0 calc(var(--o) * -1) 0 var(--oc),
+      calc(var(--o) * .7) calc(var(--o) * .7) 0 var(--oc), calc(var(--o) * -.7) calc(var(--o) * .7) 0 var(--oc),
+      calc(var(--o) * .7) calc(var(--o) * -.7) 0 var(--oc), calc(var(--o) * -.7) calc(var(--o) * -.7) 0 var(--oc),
+      0 calc(var(--o) * 2.2) 0 var(--oc);
+  }
+
+  /* 스테이지 */
+  .stage {
+    flex: none; padding: 0.6vh 1.6vh; border-radius: 1.2vh; border: 0.4vh solid #3D3A4B;
+    background: linear-gradient(180deg, #FFE98A, #FFC531); color: #3D3A4B;
+    font-size: 2.6vh; font-weight: 900; letter-spacing: 0.04em;
+    box-shadow: 0 0.5vh 0 #3D3A4B;
+  }
+  .stage-path { position: relative; display: flex; gap: 0.9vh; align-items: center; }
+  .stage-path::before {   /* 칸을 잇는 점선 길 */
+    content: ''; position: absolute; left: 2vh; right: 2vh; top: 50%; border-top: 0.5vh dashed #C9D6C0; z-index: 0;
+  }
+  .stage-slot {
+    position: relative; z-index: 1; width: 4.2vh; height: 4.2vh; border-radius: 50%; flex: none;
+    display: grid; place-items: center; background: #EDEAE4; border: 0.35vh solid #fff;
+    color: #B5AFA4; font-size: 2.2vh; font-weight: 900; box-shadow: 0 0.4vh 0 rgba(61,58,75,0.15);
+  }
+  .stage-slot img { width: 115%; height: 115%; object-fit: contain; }
+  .stage-slot .emoji { font-size: 2.6vh; }
+  .stage-slot.clear { background: #D4F5E0; }
+  .stage-slot.clear img { filter: grayscale(0.6) opacity(0.75); }
+  .stage-slot.clear::after {   /* 물리친 칸: 초록 체크 */
+    content: '✓'; position: absolute; right: -0.8vh; bottom: -0.8vh; width: 2.4vh; height: 2.4vh; border-radius: 50%;
+    background: var(--mint-d); color: #fff; font-size: 1.6vh; display: grid; place-items: center; border: 0.25vh solid #fff;
+  }
+  .stage-slot.now { width: 5.4vh; height: 5.4vh; background: #FFF3C4; border-color: #FFC531; box-shadow: 0 0 0 0.4vh rgba(255,197,49,0.35), 0 0.4vh 0 rgba(61,58,75,0.15); }
+  .stage-slot.boss { border-color: #E9B8FF; }
+  .stage-slot.boss::before { content: '👑'; position: absolute; top: -2.2vh; font-size: 2.2vh; }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035, 0.975); } }
+
+  /* 마감 타이머 (게임 시계) */
+  .clock { margin-left: auto; align-self: flex-end; display: flex; flex-direction: column; align-items: center; gap: 0.6vh; flex: none; }
+  .clock-label { font-size: 2.8vh; font-weight: 800; color: var(--sub); }
+  .clock-time {
+    min-width: 20vh; text-align: center; font-variant-numeric: tabular-nums;
+    background: #3D3A4B; color: #FFD84D; border-radius: 1.8vh; padding: 0.4vh 2.4vh;
+    font-size: 7.4vh; font-weight: 900; letter-spacing: 0.02em; line-height: 1.2;
+    box-shadow: inset 0 -0.7vh 0 rgba(0,0,0,0.25);
+  }
+  .clock-time small { font-size: 0.45em; margin-left: 0.15em; }
+  .clock.hurry .clock-time { color: #FF8A7A; }
+  .clock.over .clock-time { color: #BDEFD3; }
+
+  /* 게임 스타일 체력 게이지 */
+  .hp { display: flex; align-items: center; gap: 1.6vh; }
+  .hp-label {
+    flex: none; padding: 0.5vh 1.6vh; border-radius: 1.2vh;
+    background: #3D3A4B; color: #FFD84D; font-size: 3vh; font-weight: 900; letter-spacing: 0.02em;
+  }
+  .hp-bar {
+    position: relative; flex: 1; height: 4.8vh; border-radius: 999px; overflow: hidden;
+    background: #F4E6E6; border: 0.5vh solid #3D3A4B;
+    box-shadow: inset 0 0.5vh 0 rgba(61,58,75,0.12);
+  }
+  .hp-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+    background: linear-gradient(180deg, #FF8A7A 0%, #FF5A5A 55%, #E0443F 100%);
+    transition: width 0.9s cubic-bezier(.2,.8,.2,1), background 0.4s;
+  }
+  .hp-fill::after {   /* 위쪽 반짝임 */
+    content: ''; position: absolute; left: 1vh; right: 1vh; top: 0.6vh; height: 1vh;
+    border-radius: 999px; background: rgba(255,255,255,0.45);
+  }
+  .hp-fill.mid { background: linear-gradient(180deg, #FFC56B 0%, #FF9F2E 55%, #E9851A 100%); }
+  .hp-fill.low { background: linear-gradient(180deg, #FFE27A 0%, #FFCC33 55%, #E8B21C 100%); }
+  .hp-ticks {   /* 눈금 (10칸) */
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 0.3vh), rgba(61,58,75,0.25) calc(10% - 0.3vh) 10%);
+  }
+  .hp-hit {   /* 줄어들 때 하얗게 번쩍 */
+    position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+  }
+  .hp-hit.on { animation: hit 0.5s ease-out 1; }
+  @keyframes hit { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+  .hp-num { flex: none; font-size: 3.4vh; font-weight: 900; min-width: 15vh; text-align: right; }
+  .hp-num small { font-size: 2.6vh; color: var(--sub); font-weight: 700; }
+  .monster-card .dmg {   /* -1 숫자 */
+    position: absolute; right: 22vh; bottom: 6vh; font-size: 5vh; font-weight: 900; color: #E0443F;
+    pointer-events: none; animation: dmg 0.9s ease-out forwards;
+    text-shadow: 0 0.3vh 0 #fff;
+  }
+  @keyframes dmg { 0% { opacity: 0; transform: translateY(1vh) scale(0.6); } 25% { opacity: 1; transform: translateY(-1vh) scale(1.15); } 100% { opacity: 0; transform: translateY(-5vh) scale(1); } }
+
+  /* 선생님용 작은 버튼: 일부러 오른쪽 위 높은 곳에 */
+  .teacher-tools { position: absolute; top: 1.8vh; right: 2.4vh; display: flex; gap: 1vh; align-items: center; }
+  .icon-btn {
+    width: 5.4vh; height: 5.4vh; border-radius: 1.4vh; background: rgba(255,255,255,0.7);
+    font-size: 2.8vh; color: var(--sub);
+  }
+  .tool-btn {
+    height: 5.4vh; padding: 0 2vh; border-radius: 1.4vh; background: rgba(255,255,255,0.85);
+    box-shadow: var(--shadow); font-size: 2.4vh; font-weight: 700; color: var(--sub);
+  }
+  .tool-btn:active { transform: scale(0.97); }
+  .icon-btn { box-shadow: var(--shadow); }
+  .clock.class-timer .clock-time { color: #8FE3FF; }
+  .clock-ico { height: 4.4vh; vertical-align: middle; margin: -1vh 0; }
+  .clock.class-timer.hurry .clock-time { color: #FF8A7A; }
+  .clock.class-timer.over .clock-time { color: #FFD84D; }
+  .timer-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vh; width: 100%; }
+  .timer-choices .btn { font-size: 3.4vh; font-weight: 900; padding: 2vh 0; }
+
+  /* 24번째 칸: 양치 방법 보기 버튼 */
+  .guide-cell {
+    border-radius: 3vh; border: 0.4vh solid #fff;
+    background: linear-gradient(180deg, #D9EEFF 0%, #FFFFFF 80%);
+    box-shadow: 0 0.9vh 0 rgba(62,142,222,0.18), var(--shadow);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4vh;
+  }
+  .guide-cell:active { transform: translateY(0.7vh) scale(0.97); box-shadow: 0 0.2vh 0 rgba(62,142,222,0.18); }
+  .guide-cell img { height: 12vh; aspect-ratio: 1 / 1; object-fit: contain; }
+  .guide-cell div { font-size: 2.8vh; font-weight: 900; color: var(--sky-d); }
+
+  /* ───────── 양치 방법 보기 ───────── */
+  #guide, #map {
+    flex-direction: column; padding: 2.4vh; gap: 2.4vh; overflow: hidden;
+    background:
+      radial-gradient(ellipse 9vh 4.5vh at 7% 12%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 6vh 4vh at 11% 9%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 8vh 4vh at 88% 9%, rgba(255,255,255,0.9) 60%, transparent 62%),
+      radial-gradient(ellipse 70% 20% at 20% 100%, #A9D98A 0 60%, transparent 62%),
+      radial-gradient(ellipse 70% 22% at 85% 100%, #B4DE92 0 60%, transparent 62%),
+      linear-gradient(180deg, #BFDDFA 0%, #DCEEFC 55%, #E9F6E0 72%, #CDEAB0 100%);
+  }
+  .guide-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2vh; }
+  .guide-title { font-size: 7vh; color: #fff; }
+  .guide-dots { display: flex; gap: 1.2vh; }
+  .guide-dots span { width: 2.4vh; height: 2.4vh; border-radius: 50%; background: rgba(255,255,255,0.8); border: 0.3vh solid #C9D6E6; }
+  .guide-dots span.on { background: #FFC531; border-color: #3D3A4B; transform: scale(1.25); }
+  .guide-card {
+    flex: 1; min-height: 0; position: relative; border-radius: 4vh; background: #FDF8F0; border: 0.7vh solid #fff;
+    box-shadow: 0 1vh 0 rgba(222,206,180,0.9), 0 1.6vh 2.4vh rgba(61,58,75,0.12);
+    display: flex; align-items: center; justify-content: center; gap: 6vh; padding: 3vh 6vh;
+  }
+  .guide-no {
+    position: absolute; top: 2.4vh; left: 2.4vh; width: 10vh; height: 10vh; border-radius: 50%;
+    background: linear-gradient(180deg, #FFE98A, #FFC531); border: 0.5vh solid #3D3A4B; box-shadow: 0 0.6vh 0 #3D3A4B;
+    font-size: 6vh; font-weight: 900; display: grid; place-items: center; color: #3D3A4B;
+  }
+  .guide-pic { height: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; flex: none; }
+  .guide-pic img { height: 100%; width: 100%; object-fit: contain; filter: drop-shadow(0 1vh 1.2vh rgba(61,58,75,0.14)); animation: guideIn 0.4s ease-out 1; }
+  .guide-pic .emoji { font-size: 30vh; animation: guideIn 0.4s ease-out 1; }
+  .guide-text { font-size: 7.4vh; font-weight: 900; letter-spacing: -0.04em; line-height: 1.3; color: #3D3A4B; max-width: 60vh; }
+  .guide-text small { display: block; font-size: 0.55em; color: var(--sub); font-weight: 800; margin-top: 1.6vh; }
+  @keyframes guideIn { 0% { opacity: 0; transform: translateX(4vh) scale(0.95); } 100% { opacity: 1; transform: none; } }
+  .guide-bottom { flex: 0 0 17vh; display: flex; gap: 2.4vh; }
+  .g-btn {
+    flex: 1; border-radius: 4vh; background: #FDF8F0; border: 0.7vh solid #fff; color: #3D3A4B;
+    box-shadow: 0 1vh 0 rgba(222,206,180,0.9), 0 1.6vh 2.4vh rgba(61,58,75,0.12);
+    font-size: 5.6vh; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 1.4vh;
+  }
+  .g-btn:active { transform: translateY(0.8vh); box-shadow: 0 0.2vh 0 rgba(222,206,180,0.9); }
+  .g-btn.home { flex: 0 0 34vh; font-size: 4vh; }
+  .g-btn.home .house { height: 11vh; margin: -1vh 0; }
+  .g-btn.next { background: linear-gradient(180deg, #5CC584 0%, #3FAE6A 60%, #34995B 100%); color: #fff; box-shadow: 0 1.2vh 0 #2A8A50; }
+  .g-btn.next:active { box-shadow: 0 0.2vh 0 #2A8A50; }
+  .g-btn:disabled { opacity: 0.35; }
+
+  /* ───────── 양치 왕국 지도 ───────── */
+  #map {
+    display: none; padding: 0;
+    background:
+      radial-gradient(ellipse 9vh 4.5vh at 7% 9%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 8vh 4vh at 90% 7%, rgba(255,255,255,0.9) 60%, transparent 62%),
+      radial-gradient(ellipse 40% 26% at 95% 18%, rgba(140,110,170,0.35) 0 60%, transparent 62%),   /* 세균 대왕 쪽 먹구름 */
+      radial-gradient(ellipse 60% 30% at 15% 30%, #CFEBB5 0 60%, transparent 62%),
+      radial-gradient(ellipse 60% 32% at 70% 32%, #C6E7A8 0 60%, transparent 62%),
+      linear-gradient(180deg, #BFDDFA 0%, #DCEEFC 22%, #CDEAB0 30%, #B8E09A 100%);
+  }
+  #map.on { display: block; }
+  .map-head { position: absolute; top: 2.4vh; left: 0; right: 0; text-align: center; }
+  .map-title { font-size: 10vh; color: #FFD84D; --o: 0.6vh; }
+  .map-sub { margin-top: 1.4vh; font-size: 3.6vh; font-weight: 900; color: #3D3A4B; }
+  .map-road { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .map-road path { fill: none; stroke: #F6E7C4; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .map-road path { stroke-width: 5.5vh; }
+  .map-castle { position: absolute; left: 11%; top: 70%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
+  .map-castle .emoji { font-size: 14vh; line-height: 1; }
+  .map-castle img { height: 30vh; filter: drop-shadow(0 1vh 1.4vh rgba(61,58,75,0.2)); }
+  .map-castle b { margin-top: -1vh; }
+  .map-castle b { font-size: 2.8vh; font-weight: 900; background: #fff; border-radius: 1vh; padding: 0.3vh 1.2vh; }
+  .map-node {
+    position: absolute; transform: translate(-50%, -50%); width: 11vh; height: 11vh; border-radius: 50%;
+    background: #fff; border: 0.6vh solid #fff; box-shadow: 0 0.9vh 0 rgba(61,58,75,0.18);
+    display: grid; place-items: center;
+  }
+  .map-node img { width: 120%; height: 120%; object-fit: contain; }
+  .map-node .emoji { font-size: 6vh; }
+  .map-node .num {
+    position: absolute; bottom: -1.4vh; left: 50%; transform: translateX(-50%);
+    background: #3D3A4B; color: #fff; font-size: 2vh; font-weight: 900; border-radius: 1vh; padding: 0.2vh 1vh; white-space: nowrap;
+  }
+  .map-node.clear { background: #D4F5E0; }
+  .map-node.clear img { filter: grayscale(0.7) opacity(0.6); }
+  .map-node.clear::after { content: '🚩'; position: absolute; top: -4vh; right: -1.6vh; font-size: 5vh; }
+  .map-node.lock { background: #EDEAE4; color: #B5AFA4; font-size: 5vh; font-weight: 900; }
+  .map-node.boss { width: 14vh; height: 14vh; border-color: #C9A5E8; }
+  .map-node.boss::before { content: '👑'; position: absolute; top: -4.6vh; font-size: 4.6vh; }
+  .map-node.now {
+    width: 18vh; height: 18vh; background: #FFF3C4; border-color: #FFC531; z-index: 2;
+    box-shadow: 0 0 0 1vh rgba(255,197,49,0.35), 0 1vh 0 rgba(61,58,75,0.18);
+    animation: nodeBob 1.6s ease-in-out infinite;
+  }
+  .map-node .here {
+    position: absolute; bottom: 106%; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    background: #3D3A4B; color: #FFD84D; font-size: 2.8vh; font-weight: 900; border-radius: 1.4vh; padding: 0.6vh 1.6vh;
+  }
+  .map-node .here::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -1vh; border: 1vh solid transparent; border-top-color: #3D3A4B; }
+  @keyframes nodeBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -56%); } }
+  .map-go {
+    position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%);
+    padding: 2.4vh 9vh; border-radius: 999px; border: 0.9vh solid #FFFDF6;
+    background: linear-gradient(180deg, #5CC584 0%, #3FAE6A 60%, #34995B 100%);
+    box-shadow: 0 1.2vh 0 #2A8A50, 0 2vh 2.4vh rgba(52,153,91,0.3);
+    color: #fff; font-size: 7vh; --o: 0.45vh; --oc: #23824A;
+  }
+  .map-go:active { transform: translateX(-50%) translateY(1vh); box-shadow: 0 0.2vh 0 #2A8A50; }
+
+  /* 아래쪽: 아이들이 누르는 동물 칸 (8칸 × 3줄) */
+  .grid {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 1.6vh;
+  }
+  /* 동물 칸마다 은은한 파스텔 색 (5가지가 돌아가며) */
+  .animal:nth-child(5n+1) { --tint: #FFE3EA; }
+  .animal:nth-child(5n+2) { --tint: #FFF1C9; }
+  .animal:nth-child(5n+3) { --tint: #DDF4E4; }
+  .animal:nth-child(5n+4) { --tint: #DCEBFF; }
+  .animal:nth-child(5n+5) { --tint: #ECE3FF; }
+  .animal {
+    position: relative; border-radius: 3vh; box-shadow: var(--shadow);
+    background: linear-gradient(180deg, var(--tint, #fff) 0%, #FFFFFF 75%);
+    border: 0.4vh solid #FFFFFF;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6vh;
+    padding-top: 3vh;
+    transition: transform 0.1s, background 0.3s;
+  }
+  .animal { box-shadow: 0 0.9vh 0 rgba(61,58,75,0.10), var(--shadow); }
+  .animal:active { transform: translateY(0.7vh) scale(0.97); box-shadow: 0 0.2vh 0 rgba(61,58,75,0.10); }
+  .animal.done { box-shadow: 0 0.9vh 0 rgba(47,140,100,0.35), var(--shadow); }
+  .animal .no {
+    position: absolute; top: 1.2vh; left: 1.2vh;
+    min-width: 5.6vh; height: 5.6vh; padding: 0 1.2vh; border-radius: 999px;
+    background: var(--sky); color: var(--sky-d); font-weight: 800; font-size: 3.8vh;
+    display: grid; place-items: center;
+  }
+  .animal .face { font-size: 11.5vh; }
+  .animal .lv {   /* 히어로 레벨 (이름 앞) */
+    font-size: 2vh; padding: 0.2vh 0.8vh; border-radius: 0.8vh; margin-right: 0.4vh;
+    background: #3D3A4B; color: #FFD84D; font-weight: 900; vertical-align: 0.2vh;
+  }
+  .notice-mon { height: 26vh; width: 26vh; object-fit: contain; }
+  .animal .name { font-size: 2.8vh; color: var(--sub); font-weight: 700; }
+  .animal .done-badge {
+    position: absolute; top: 1.2vh; right: 1.2vh; width: 5.6vh; height: 5.6vh; border-radius: 50%;
+    background: var(--mint-d); color: #fff; font-size: 3.6vh; font-weight: 800;
+    display: none; place-items: center;
+  }
+  .animal { isolation: isolate; }
+  .animal.done { background: linear-gradient(180deg, #BDEFD3 0%, #E3F8EC 80%); border-color: var(--mint-d); }
+
+  /* 방금 양치한 친구 칸: 통통 튀면서 원래 색 → 초록으로 바뀜 */
+  .animal.pop { animation: boing 0.75s cubic-bezier(.3,1.6,.5,1) 0.15s 1 both; z-index: 2; }
+  .animal.pop::before {   /* 원래 파스텔 색을 덮었다가 서서히 사라짐 */
+    content: ''; position: absolute; inset: -0.4vh; border-radius: inherit; z-index: -1;
+    background: linear-gradient(180deg, var(--tint, #fff) 0%, #FFFFFF 75%);
+    animation: fadeOut 0.6s ease-out 0.35s 1 forwards;
+  }
+  .animal.pop::after {   /* 퍼지는 동그라미 */
+    content: ''; position: absolute; inset: -0.4vh; border-radius: inherit; z-index: -2;
+    box-shadow: 0 0 0 0 rgba(63, 175, 133, 0.55);
+    animation: ring 0.9s ease-out 0.3s 1 forwards;
+  }
+  @keyframes boing {
+    0%   { transform: scale(1); }
+    25%  { transform: scale(1.18, 0.86) translateY(1vh); }
+    45%  { transform: scale(0.9, 1.14) translateY(-2.4vh); }
+    65%  { transform: scale(1.06, 0.95) translateY(0); }
+    80%  { transform: scale(0.98, 1.03); }
+    100% { transform: scale(1); }
+  }
+  @keyframes fadeOut { to { opacity: 0; } }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(63,175,133,0.55); } 100% { box-shadow: 0 0 0 2.4vh rgba(63,175,133,0); } }
+
+  /* 빈 24번째 칸: 이빨 친구 (누르는 칸 아님) */
+  .mascot {
+    border-radius: 3vh; border: 0.4vh dashed rgba(120, 185, 240, 0.6);
+    background: rgba(255, 255, 255, 0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6vh;
+  }
+  .mascot img { height: 11vh; aspect-ratio: 1 / 1; object-fit: contain; }
+  .mascot div { font-size: 2.8vh; font-weight: 800; color: var(--sky-d); }
+  .animal.done .done-badge { display: grid; }
+
+  /* ───────── 점검 화면 ───────── */
+  /* 하늘 + 풀밭 + 구름 + 비눗방울 */
+  #check {
+    flex-direction: column; padding: 2.4vh 2.4vh 2.4vh; gap: 2.4vh; overflow: hidden;
+    background:
+      radial-gradient(ellipse 9vh 4.5vh at 7% 12%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 6vh 4vh at 11% 9%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 8vh 4vh at 64% 8%, rgba(255,255,255,0.85) 60%, transparent 62%),
+      radial-gradient(circle 4vh at 20% 7%, rgba(255,255,255,0.55) 0 70%, rgba(255,255,255,0.95) 74%, transparent 76%),
+      radial-gradient(circle 2.6vh at 24% 16%, rgba(255,255,255,0.5) 0 70%, rgba(255,255,255,0.9) 74%, transparent 76%),
+      radial-gradient(circle 3.6vh at 78% 6%, rgba(255,255,255,0.5) 0 70%, rgba(255,255,255,0.9) 74%, transparent 76%),
+      radial-gradient(ellipse 70% 20% at 20% 100%, #A9D98A 0 60%, transparent 62%),
+      radial-gradient(ellipse 70% 22% at 85% 100%, #B4DE92 0 60%, transparent 62%),
+      linear-gradient(180deg, #BFDDFA 0%, #DCEEFC 55%, #E9F6E0 72%, #CDEAB0 100%);
+  }
+  .deco-tooth {   /* 오른쪽 위 이빨 친구 */
+    position: absolute; top: 0.6vh; right: 2.4vh; height: 22vh; pointer-events: none;
+    transform: rotate(6deg); filter: drop-shadow(0 0.8vh 1vh rgba(61,58,75,0.15));
+  }
+  .deco-bubbles { display: none; }
+
+  /* 위쪽: 보기만 하는 부분 (누구인지 + 안내) */
+  .check-head { position: relative; flex: 0 0 22vh; display: flex; align-items: center; justify-content: center; gap: 3vh; }
+  .who { display: flex; align-items: center; gap: 2.4vh; }
+  .who .no {
+    min-width: 12vh; height: 12vh; padding: 0 2.4vh; border-radius: 50%;
+    background: #FFF8EC; border: 0.5vh dashed #E8D9BF; outline: 0.6vh solid #FFF8EC;
+    color: #2F6FD0; font-weight: 900; font-size: 7vh; display: grid; place-items: center;
+    box-shadow: 0 0.8vh 1.6vh rgba(61,58,75,0.12);
+  }
+  .who .face { font-size: 19vh; filter: drop-shadow(0 0.8vh 1vh rgba(61,58,75,0.12)); }
+  .hint { display: flex; align-items: center; gap: 1.6vh; }
+  .hint .hand { height: 17vh; margin: -3vh -2vh -3vh -3vh; filter: drop-shadow(0 0.6vh 0.6vh rgba(61,58,75,0.15)); }
+  .hint .emoji { font-size: 8vh; }
+  .hint-text {   /* 하얀 테두리가 있는 굵은 글씨 */
+    font-size: 6.4vh; font-weight: 900; letter-spacing: -0.04em; color: #3D3A4B;
+    -webkit-text-stroke: 0; paint-order: stroke fill;
+    text-shadow: 0 0.5vh 0 #fff, 0 -0.5vh 0 #fff, 0.5vh 0 0 #fff, -0.5vh 0 0 #fff,
+      0.35vh 0.35vh 0 #fff, -0.35vh 0.35vh 0 #fff, 0.35vh -0.35vh 0 #fff, -0.35vh -0.35vh 0 #fff,
+      0 1.2vh 1.6vh rgba(61,58,75,0.18);
+  }
+
+  /* 가운데: 점검 그림 3개 (점토 느낌 카드) */
+  .checks { flex: 1; min-height: 0; display: flex; gap: 2.4vh; }
+  .check-card {
+    position: relative; flex: 1; min-width: 0; background: #FDF8F0; border-radius: 4vh;
+    border: 0.7vh solid #FFFFFF;
+    box-shadow: 0 1.4vh 2.4vh rgba(61,58,75,0.12), inset 0 -1vh 0 rgba(222,206,180,0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh;
+    transition: transform 0.1s, background 0.2s, border-color 0.2s;
+  }
+  .check-card:active { transform: scale(0.97); }
+  .check-card { padding: 4vh 2vh 3vh; }
+  .check-card .icon { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .check-card .icon img { height: 100%; width: 100%; object-fit: contain; filter: drop-shadow(0 1vh 1.2vh rgba(61,58,75,0.14)); }
+  .check-card .icon .emoji { font-size: 20vh; }
+  .check-card .label { font-size: 6.4vh; font-weight: 900; letter-spacing: -0.04em; color: #3D3A4B; }
+  .check-card .tick {
+    position: absolute; top: 2.2vh; right: 2.2vh; width: 9vh; height: 9vh; border-radius: 50%;
+    border: 0.6vh solid #DCCDB5; background: #fff; color: transparent; font-size: 5.6vh; font-weight: 900;
+    display: grid; place-items: center; transition: all 0.2s;
+  }
+  .check-card.on { background: linear-gradient(180deg, #D4F5E0, #EAFBF0); border-color: #7FD6A4; }
+  .check-card.on .tick { background: var(--mint-d); border-color: var(--mint-d); color: #fff; }
+  .check-card .plus { position: absolute; top: 2.4vh; left: 2.4vh; font-size: 7vh; opacity: 0; transition: opacity 0.2s; }
+  .check-card.on .plus { opacity: 1; animation: pop 0.35s ease-out 1; }
+
+  /* 맨 아래: 처음으로 + 완료! */
+  .check-bottom { flex: 0 0 19vh; display: flex; gap: 2.4vh; }
+  .back {
+    flex: 0 0 26vh; border-radius: 4vh; background: #FDF8F0; border: 0.7vh solid #fff;
+    box-shadow: 0 1.4vh 2.4vh rgba(61,58,75,0.12), inset 0 -1vh 0 rgba(222,206,180,0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4vh;
+    font-size: 3.4vh; font-weight: 900; color: #3D3A4B;
+  }
+  .back .emoji { font-size: 8.5vh; }
+  .back .house { height: 13.5vh; margin: -1.5vh 0 -1vh; filter: drop-shadow(0 0.6vh 0.6vh rgba(61,58,75,0.15)); }
+  .back:active { transform: scale(0.97); }
+  .done-btn {   /* 크림색 테두리 + 초록 젤리 버튼 + 양쪽 구름 */
+    position: relative; overflow: hidden; flex: 1;
+    border-radius: 4.4vh; color: #fff; border: 0.9vh solid #FFFDF6;
+    background:
+      radial-gradient(circle 5vh at 6% 100%, #fff 0 92%, transparent 95%),
+      radial-gradient(circle 3.6vh at 12% 92%, #EAF4FF 0 92%, transparent 95%),
+      radial-gradient(circle 3vh at 2% 80%, #DCEEFF 0 92%, transparent 95%),
+      radial-gradient(circle 5vh at 94% 100%, #fff 0 92%, transparent 95%),
+      radial-gradient(circle 3.6vh at 88% 92%, #EAF4FF 0 92%, transparent 95%),
+      radial-gradient(circle 3vh at 98% 80%, #DCEEFF 0 92%, transparent 95%),
+      linear-gradient(180deg, #5CC584 0%, #3FAE6A 60%, #34995B 100%);
+    box-shadow: 0 1.4vh 2.4vh rgba(52,153,91,0.3), inset 0 0.8vh 0 rgba(255,255,255,0.3);
+    font-size: 9.6vh; font-weight: 900; letter-spacing: -0.04em;
+    --o: 0.45vh; --oc: #23824A;
+    display: flex; align-items: center; justify-content: center; gap: 2.4vh;
+  }
+  .done-btn { box-shadow: 0 1.2vh 0 #2A8A50, 0 2vh 2.4vh rgba(52,153,91,0.3), inset 0 0.8vh 0 rgba(255,255,255,0.3); }
+  .done-btn:active { transform: translateY(1vh); box-shadow: 0 0.2vh 0 #2A8A50, inset 0 0.8vh 0 rgba(255,255,255,0.3); }
+  .back { box-shadow: 0 1vh 0 rgba(222,206,180,0.9), 0 1.6vh 2.4vh rgba(61,58,75,0.12); }
+  .back:active { transform: translateY(0.8vh); box-shadow: 0 0.2vh 0 rgba(222,206,180,0.9); }
+  .check-card { box-shadow: 0 1vh 0 rgba(222,206,180,0.9), 0 1.6vh 2.4vh rgba(61,58,75,0.12); }
+  .check-card:active { transform: translateY(0.8vh); box-shadow: 0 0.2vh 0 rgba(222,206,180,0.9); }
+  .check-card.on { box-shadow: 0 1vh 0 #7FD6A4, 0 1.6vh 2.4vh rgba(61,58,75,0.12); }
+  .timer { position: absolute; left: 0; right: 0; bottom: 0; height: 1.6vh; background: rgba(255,255,255,0.25); }
+  .timer-fill { height: 100%; background: rgba(255,255,255,0.8); transform-origin: left center; }
+
+  /* ───────── 축하 화면 ───────── */
+  /* 공격 장면 */
+  #celebrate {
+    flex-direction: column; align-items: stretch; gap: 0; padding: 4vh 4vh 13vh;
+    background: url('images/battle-bg.webp') center bottom / cover no-repeat,
+      radial-gradient(ellipse 9vh 4.5vh at 8% 12%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 6vh 4vh at 12% 9%, #fff 60%, transparent 62%),
+      radial-gradient(ellipse 8vh 4vh at 88% 10%, rgba(255,255,255,0.9) 60%, transparent 62%),
+      radial-gradient(ellipse 18vh 3vh at 23% 58%, rgba(80,140,60,0.18) 0 60%, transparent 62%),
+      radial-gradient(ellipse 18vh 3vh at 77% 58%, rgba(80,140,60,0.18) 0 60%, transparent 62%),
+      linear-gradient(180deg, #BFDDFA 0%, #DCEEFC 50%, #D9F0C4 52%, #BFE3A0 100%);
+  }
+  .battle { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: space-between; }
+  .hero { width: 36%; } .enemy { width: 52%; }
+  .hero, .enemy { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; position: relative; }
+  .hero-name, .enemy-name { font-size: 4.6vh; font-weight: 900; letter-spacing: -0.04em; display: flex; align-items: center; gap: 1.2vh; }
+  .lv { background: #3D3A4B; color: #FFD84D; border-radius: 1vh; padding: 0.2vh 1.2vh; font-size: 0.8em; font-weight: 900; letter-spacing: 0; }
+  #celFace { height: 28vh; animation: hop 0.7s ease-out 1; }
+  #celFace.attack { animation: lunge 0.5s ease-in-out 1; }
+  .stars { display: flex; gap: 3vh; }
+  .star-slot { font-size: 9vh; filter: grayscale(1); opacity: 0.2; }
+  .star-slot.on { filter: none; opacity: 1; animation: pop 0.45s ease-out 1; }
+  .enemy-pic { height: 60vh; aspect-ratio: 1 / 1; display: grid; place-items: center; margin: -4vh 0 -3vh; }
+  .enemy-pic img { animation: menace 2.4s ease-in-out infinite; transform-origin: center bottom; filter: drop-shadow(0 2vh 1.6vh rgba(60,40,80,0.25)); }
+  @keyframes menace { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04, 0.97); } }
+  .enemy-pic img { width: 122%; height: 122%; max-width: none; object-fit: contain; }
+  .enemy-pic.hit { animation: shake 0.5s ease-out 1; }
+  .enemy-pic.ko { animation: ko 1s ease-in 1 forwards; }
+  .enemy .hp { width: 80%; }
+  .enemy .hp-num { min-width: 8vh; }
+  .enemy .dmg {
+    position: absolute; right: 8%; top: 12%; font-size: 9vh; font-weight: 900; color: #E0443F;
+    pointer-events: none; animation: dmg 1s ease-out forwards; text-shadow: 0 0.4vh 0 #fff;
+  }
+  .enemy .dmg.big { font-size: 12vh; color: #FF3B3B; }
+  .enemy .dmg.miss { font-size: 6vh; color: #8A86A0; }
+  .shot {   /* 칫솔 거품 공격 */
+    position: absolute; left: 28%; top: 42%; width: 13vh; height: 13vh; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle at 35% 30%, #FFFFFF 0 22%, #D8F0FF 24% 55%, #8CCBF5 58% 100%);
+    box-shadow: 0 0 2vh rgba(140, 203, 245, 0.8);
+  }
+  .shot.go { animation: shoot 0.45s ease-in 1 forwards; }
+  .levelup {
+    position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+    padding: 1.2vh 4vh; border-radius: 999px; border: 0.5vh solid #3D3A4B;
+    background: linear-gradient(180deg, #FFE98A, #FFC531); color: #3D3A4B;
+    font-size: 5vh; font-weight: 900; white-space: nowrap; display: none;
+  }
+  .levelup.on { display: block; animation: popc 0.5s ease-out 1; }
+  .cel-msg { text-align: center; font-size: 7.4vh; color: #fff; --o: 0.55vh; }
+  .hero-name, .enemy-name { color: #fff; font-weight: 900; --o: 0.35vh; --oc: #3D3A4B;
+    text-shadow: var(--o) 0 0 var(--oc), calc(var(--o) * -1) 0 0 var(--oc), 0 var(--o) 0 var(--oc), 0 calc(var(--o) * -1) 0 var(--oc), 0 calc(var(--o) * 2) 0 var(--oc); }
+  .vs {   /* 가운데 VS */
+    position: absolute; left: 41%; top: 40%; transform: translate(-50%, -50%) rotate(-8deg);
+    font-size: 11vh; color: #FFD84D; --o: 0.6vh; font-style: italic; letter-spacing: -0.02em;
+    animation: vsIn 0.4s ease-out 1 both;
+  }
+  @keyframes vsIn { 0% { transform: translate(-50%, -50%) rotate(-8deg) scale(2.2); opacity: 0; } 100% { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: 1; } }
+  .ko-stamp {
+    position: absolute; right: 9%; top: 30%; font-size: 14vh; color: #FF5A5A; --o: 0.7vh; font-style: italic;
+    transform: rotate(-12deg); display: none;
+  }
+  .ko-stamp.on { display: block; animation: stamp 0.45s cubic-bezier(.3,1.5,.5,1) 1; }
+  @keyframes stamp { 0% { transform: rotate(-12deg) scale(2.4); opacity: 0; } 100% { transform: rotate(-12deg) scale(1); opacity: 1; } }
+  @keyframes lunge { 0% { transform: translateX(0); } 45% { transform: translateX(8vh) rotate(8deg) scale(1.08); } 100% { transform: translateX(0); } }
+  @keyframes shoot { 0% { opacity: 1; transform: translateX(0) scale(0.5); } 100% { opacity: 1; transform: translateX(42vw) scale(1.3); } }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); filter: none; }
+    15% { transform: translateX(-3vh) rotate(-7deg); filter: brightness(1.7); }
+    35% { transform: translateX(2.6vh) rotate(6deg); filter: brightness(1.2); }
+    55% { transform: translateX(-1.6vh) rotate(-3deg); }
+    75% { transform: translateX(1vh); }
+  }
+  @keyframes ko { 0% { transform: scale(1); } 25% { transform: scale(1.12) rotate(-10deg); } 100% { transform: scale(0.1) rotate(40deg); opacity: 0; } }
+  @keyframes popc { 0% { transform: translateX(-50%) scale(0.3); } 70% { transform: translateX(-50%) scale(1.12); } 100% { transform: translateX(-50%) scale(1); } }
+  .undo {
+    position: absolute; left: 2.4vh; bottom: 2.4vh; overflow: hidden;
+    padding: 3vh 5vh 3.6vh; border-radius: 3vh; background: var(--card); box-shadow: var(--shadow);
+    font-size: 4.6vh; font-weight: 800; color: var(--sub);
+  }
+  .undo .timer { background: #EEE9E0; height: 1vh; }
+  .undo .timer-fill { background: #C9C2B6; }
+
+  @keyframes hop { 0% { transform: translateY(0); } 40% { transform: translateY(-4vh); } 100% { transform: translateY(0); } }
+  @keyframes pop { 0% { transform: scale(0.3); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+  /* ───────── 겹쳐 뜨는 안내 ───────── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center; background: rgba(61, 58, 75, 0.35);
+  }
+  .overlay.on { display: flex; }
+  .notice-card {
+    background: var(--card); border-radius: 4vh; box-shadow: var(--shadow);
+    padding: 5vh 8vh; display: flex; flex-direction: column; align-items: center; gap: 2.4vh;
+    font-size: 6vh; font-weight: 800; text-align: center; letter-spacing: -0.03em;
+  }
+  .notice-card .emoji { font-size: 18vh; }
+  .test-card { font-size: 2.6vh; gap: 2vh; padding: 4vh 6vh; }
+  .test-card h2 { font-size: 3.6vh; }
+  .test-card p { font-size: 2.2vh; font-weight: 400; color: var(--sub); }
+  .test-card .btn { width: 100%; }
+
+  /* ───────── 선생님 메뉴 / 보상 ───────── */
+  .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vh; width: 100%; }
+  .t-grid .btn { font-size: 3vh; font-weight: 900; padding: 2.4vh 1vh; }
+  .row-btns { display: flex; gap: 1.4vh; width: 100%; }
+  .row-btns .btn { flex: 1; }
+  .btn.primary { background: var(--mint-d); color: #fff; }
+  .reward-card { width: 80vw; max-height: 92vh; }
+  .reward-list { display: grid; grid-template-columns: 1fr 1fr; gap: 1vh 2.4vh; width: 100%; overflow: auto; }
+  .reward-list label { display: flex; align-items: center; gap: 1vh; font-size: 2.2vh; font-weight: 800; }
+  .reward-list label b { flex: none; width: 17vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reward-list input { flex: 1; min-width: 0; font: inherit; font-size: 2.4vh; padding: 1vh 1.4vh; border-radius: 1vh; border: 0.3vh solid #DDD7CC; }
+  #rewardBox { background: rgba(61, 58, 75, 0.55); }
+  .chest-card { display: flex; flex-direction: column; align-items: center; gap: 2vh; text-align: center; }
+  .chest-stage { font-size: 8vh; color: #FFD84D; --o: 0.6vh; }
+  .chest { font-size: 30vh; line-height: 1; }
+  .chest.shake { animation: shake 0.5s ease-out 2; }
+  .chest.open { animation: popc2 0.5s cubic-bezier(.3,1.6,.5,1) 1; }
+  @keyframes popc2 { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+  .chest-text {
+    font-size: 7vh; font-weight: 900; background: #FFF8EC; color: #3D3A4B; border: 0.6vh solid #FFC531;
+    border-radius: 3vh; padding: 2vh 6vh; opacity: 0; box-shadow: 0 1vh 0 rgba(0,0,0,0.15);
+  }
+  .chest-text.on { opacity: 1; animation: popc2 0.45s ease-out 1; }
+  .chest-hint { font-size: 2.6vh; color: #fff; font-weight: 700; opacity: 0.8; }
+  .map-node .gift { position: absolute; bottom: -1.2vh; right: -1.6vh; font-size: 3.6vh; }
+  .kings-card { width: 70vw; max-height: 92vh; }
+  .kings-list { display: flex; flex-wrap: wrap; gap: 1.2vh; width: 100%; max-height: 46vh; overflow: auto; justify-content: center; }
+  .king { display: flex; align-items: center; gap: 1vh; padding: 0.8vh 1.6vh; border-radius: 1.4vh; background: #FFF3C4; font-size: 2.4vh; font-weight: 800; }
+  #certs { display: none; }
+
+  /* ───────── 내 기록장 ───────── */
+  #record {
+    flex-direction: column; padding: 2.4vh 3vh; gap: 1.6vh;
+    background: linear-gradient(180deg, #FFF6E5 0%, #FDF0FF 100%);
+  }
+  .rec-head { display: flex; align-items: center; gap: 3vh; }
+  .rec-face { flex: none; }
+  .rec-who { flex: 1; display: flex; flex-direction: column; gap: 1.4vh; }
+  .rec-name { font-size: 7vh; color: #fff; }
+  .rec-exp { display: flex; align-items: center; gap: 1.4vh; font-size: 2.6vh; font-weight: 800; color: var(--sub); }
+  .rec-exp .lv { background: #3D3A4B; color: #FFD84D; border-radius: 1vh; padding: 0.4vh 1.4vh; font-size: 3vh; font-weight: 900; }
+  .exp-bar { width: 50vh; height: 3vh; border-radius: 999px; background: #EDE6F5; border: 0.4vh solid #3D3A4B; overflow: hidden; }
+  .exp-fill { height: 100%; background: linear-gradient(180deg, #A9E5FF, #4FB6F0); transition: width 0.8s; }
+  .rec-total { display: flex; flex-direction: column; align-items: center; background: #fff; border-radius: 3vh; padding: 1.4vh 4vh; box-shadow: var(--shadow); }
+  .rec-total .emoji { font-size: 6vh; }
+  .rec-total b { font-size: 7vh; font-weight: 900; line-height: 1; }
+  .rec-total small { font-size: 2.4vh; color: var(--sub); font-weight: 800; }
+  .rec-banner { align-self: center; font-size: 4vh; font-weight: 900; background: var(--mint-d); color: #fff; border-radius: 999px; padding: 0.8vh 4vh; }
+  .rec-banner[hidden] { display: none; }
+  .rec-body { flex: 1; min-height: 0; display: flex; gap: 2.4vh; }
+  .rec-panel { flex: 1; min-width: 0; background: #fff; border-radius: 3vh; box-shadow: var(--shadow); padding: 2vh 2.6vh; display: flex; flex-direction: column; gap: 1.4vh; }
+  .rec-panel h3 { font-size: 3.4vh; font-weight: 900; }
+  .cal { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: auto repeat(4, 1fr); gap: 0.8vh; }
+  .cal .dow { font-size: 2.2vh; font-weight: 900; color: var(--sub); text-align: center; align-self: end; }
+  .cal .day { border-radius: 1.4vh; background: #F5F2EC; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.9vh; color: var(--sub); font-weight: 700; }
+  .cal .day b { font-size: 2.6vh; letter-spacing: -0.1em; }
+  .cal .day.done { background: #DDF6E7; color: #2F8C64; }
+  .cal .day.today { outline: 0.4vh solid #FFC531; }
+  .cal .day.future { opacity: 0.35; }
+  .badges { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 1.2vh; }
+  .badge-slot { border-radius: 2vh; background: #F5F2EC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4vh; font-size: 1.9vh; font-weight: 800; color: var(--sub); }
+  .badge-slot img { height: 11vh; width: 11vh; object-fit: contain; }
+  .badge-slot .emoji { font-size: 8vh; }
+  .badge-slot.lock img, .badge-slot.lock .emoji { filter: grayscale(1) brightness(1.6) opacity(0.35); }
+  .badge-slot.got { background: #FFF6D8; color: #3D3A4B; }
+  .next-badge { font-size: 2.6vh; font-weight: 800; color: var(--sub); text-align: center; }
+  .rec-bottom { flex: 0 0 14vh; display: flex; justify-content: center; }
+  .rec-bottom .g-btn { flex: 0 0 50vh; }
+
+  /* 공격 장면 새 배지 */
+  .badge-pop {
+    position: absolute; left: 18%; top: 8%; transform: translateX(-50%); display: none;
+    flex-direction: column; align-items: center; gap: 0.6vh; z-index: 3;
+    background: #FFF8EC; border: 0.6vh solid #FFC531; border-radius: 3vh; padding: 1.4vh 3vh; box-shadow: 0 1vh 0 rgba(0,0,0,0.15);
+  }
+  .badge-pop.on { display: flex; animation: popc 0.5s ease-out 1; }
+  .badge-pop img { height: 18vh; }
+  .badge-pop .emoji { font-size: 14vh; }
+  .badge-pop b { font-size: 3.6vh; font-weight: 900; white-space: nowrap; }
+
+  /* 양치 영상 */
+  .video-btn { font-size: 3.4vh; font-weight: 900; color: #fff; background: #E0443F; border-radius: 999px; padding: 1.4vh 3.4vh; box-shadow: 0 0.8vh 0 #A82E2A; }
+  .video-btn[hidden] { display: none; }
+  #videoBox { background: rgba(20, 18, 30, 0.85); }
+  .video-card { width: 90vw; height: 92vh; display: flex; flex-direction: column; gap: 1.6vh; align-items: center; }
+  .video-card video { flex: 1; min-height: 0; width: 100%; background: #000; border-radius: 2vh; }
+  .video-card .g-btn { flex: 0 0 11vh; width: 40vh; }
+
+  @media print {
+    body.print-certs > *:not(#certs) { display: none !important; }
+    body.print-certs #certs { display: block !important; }
+    .cert {
+      width: 100%; height: 48vh; page-break-inside: avoid; box-sizing: border-box; margin-bottom: 2vh;
+      border: 3mm double #E0A800; border-radius: 6mm; padding: 6mm 10mm; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .cert:nth-child(2n) { page-break-after: always; }
+    .cert h1 { font-size: 34pt; font-weight: 900; }
+    .cert .c-who { font-size: 18pt; font-weight: 800; display: flex; align-items: center; gap: 4mm; }
+    .cert .c-text { font-size: 14pt; line-height: 1.7; }
+    .cert .c-date { font-size: 12pt; }
+  }
+
+  @media print {
+    body { overflow: visible; background: #fff; }
+    #home, #check, #celebrate, .overlay, .no-print, .save-error { display: none !important; }
+    #setup { position: static; display: block; }
+    .setup-box { width: 100%; max-height: none; }
+    .setup-grid { grid-template-columns: repeat(4, 1fr); }
+    .setup-cell { box-shadow: none; border: 1px solid #ccc; }
+    .setup-cell .emoji { font-size: 32px; }
+    .setup-cell .no { font-size: 20px; }
+    .setup-cell .name { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="saveError" class="save-error" hidden>⚠ 기록이 저장되지 않고 있어요. 선생님께 알려 주세요.</div>
+
+<!-- 첫 설정: 동물 배정 -->
+<section id="setup" class="screen">
+  <div class="setup-box">
+    <h1>🦷 동물 친구 정하기</h1>
+    <p>
+      23명에게 동물을 무작위로 정해 줍니다. <b>"이대로 시작"을 누르면 1년 동안 바뀌지 않아요.</b><br>
+      마음에 들 때까지 다시 섞을 수 있어요. 시작하기 전에 인쇄해 두면 아이들에게 알려 주기 좋아요.
+    </p>
+    <div id="setupGrid" class="setup-grid"></div>
+    <div class="setup-actions no-print">
+      <button class="btn" id="btnShuffle">🎲 다시 섞기</button>
+      <button class="btn" id="btnPrint">🖨️ 인쇄</button>
+      <button class="btn primary" id="btnStart">✅ 이대로 시작</button>
+    </div>
+  </div>
+</section>
+
+<!-- 대기 화면 -->
+<section id="home" class="screen">
+  <!-- 위쪽: 보기만 하는 정보 -->
+  <div class="home-top">
+    <div class="info-card">
+      <div class="brand">
+        <!-- 전용 로고: images/logo.webp (없으면 웃는 이빨 그림, 그것도 없으면 이모지) -->
+        <img class="logo" src="images/logo.webp" alt=""
+             onerror="if (this.dataset.f) { this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji logo-fallback', textContent: '🦷'})); } else { this.dataset.f = 1; this.src = 'images/badge-2.webp'; }">
+        <div class="brand-title game-text">치카 동물<br><span>히어로즈</span></div>
+      </div>
+      <div class="count-row">
+        <div class="count-label"><span id="todayLabel"></span><br>오늘 양치한 친구</div>
+        <div class="count"><span id="doneCount">0</span><small> / <span id="totalCount">23</span></small></div>
+      </div>
+    </div>
+    <div class="monster-card">
+      <div class="monster-row">
+        <div class="monster-pic" id="monsterPic"></div>
+        <div class="monster-text">
+          <div class="monster-title"><span class="stage" id="stageLabel">STAGE 1</span><span class="monster-name game-text" id="monsterName"></span></div>
+          <div class="stage-path" id="stagePath"></div>
+          <div class="monster-caption" id="monsterCaption"></div>
+        </div>
+        <div class="clock" id="clock">
+          <div class="clock-label" id="clockLabel"></div>
+          <div class="clock-time" id="clockTime">--:--</div>
+        </div>
+      </div>
+      <!-- 게임 스타일 체력 게이지 -->
+      <div class="hp">
+        <div class="hp-label">HP</div>
+        <div class="hp-bar">
+          <div class="hp-fill" id="hpFill"></div>
+          <div class="hp-ticks"></div>
+          <div class="hp-hit" id="hpHit"></div>
+        </div>
+        <div class="hp-num"><b id="hpNow">0</b><small> / <span id="hpMax">0</span></small></div>
+      </div>
+      <!-- 선생님용 (아이 손이 닿지 않는 높이) -->
+      <div class="teacher-tools">
+        <button id="btnTimer" class="icon-btn" title="반 타이머">⏱</button>
+        <button id="btnTeacher" class="tool-btn" title="선생님 메뉴">⚙ 선생님</button>
+        <button class="icon-btn" id="btnFull" title="전체 화면">⛶</button>
+      </div>
+    </div>
+  </div>
+  <!-- 아래쪽: 아이들이 누르는 동물 칸 -->
+  <div id="grid" class="grid"></div>
+</section>
+
+<!-- 점검 화면 -->
+<section id="check" class="screen">
+  <!-- 위쪽: 보기만 하는 부분 -->
+  <div class="check-head">
+    <div class="who">
+      <div class="no" id="checkNo"></div>
+      <div class="emoji face" id="checkFace"></div>
+    </div>
+    <div class="hint">
+      <img class="hand" src="images/hand.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '👉'}))">
+      <span class="hint-text">내가 한 것을 눌러요</span>
+    </div>
+  </div>
+  <!-- 장식 (누르는 곳 아님) -->
+  <img class="deco-tooth" src="images/logo.webp" alt="" onerror="this.remove()">
+  <div class="deco-bubbles"></div>
+  <!-- 아래쪽: 누르는 부분 -->
+  <div class="checks" id="checks"></div>
+  <div class="check-bottom">
+    <button class="back" id="btnBack"><img class="house" src="images/house.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '🏠'}))">처음으로</button>
+    <button class="done-btn" id="btnDone">
+      <span>완료!</span><span class="emoji">👍</span>
+      <div class="timer"><div class="timer-fill" id="autoFill"></div></div>
+    </button>
+  </div>
+</section>
+
+<!-- 축하 화면 -->
+<section id="celebrate" class="screen">
+  <!-- 공격 장면: 왼쪽 내 동물(히어로) vs 오른쪽 세균 괴물 -->
+  <div class="battle">
+    <div class="hero">
+      <div class="hero-name" id="celHeroName"></div>
+      <div class="face" id="celFace"></div>
+      <div class="stars" id="celStars"></div>
+    </div>
+    <div class="shot" id="celShot"></div>
+    <div class="enemy">
+      <div class="enemy-name" id="celEnemyName"></div>
+      <div class="enemy-pic" id="celEnemy"></div>
+      <div class="hp">
+        <div class="hp-label">HP</div>
+        <div class="hp-bar">
+          <div class="hp-fill" id="celHpFill"></div>
+          <div class="hp-ticks"></div>
+          <div class="hp-hit" id="celHpHit"></div>
+        </div>
+        <div class="hp-num"><b id="celHpNow">0</b></div>
+      </div>
+    </div>
+    <div class="vs game-text">VS</div>
+    <div class="ko-stamp game-text" id="celKO">K.O.!</div>
+    <div class="levelup" id="celLevelUp"></div>
+    <div class="badge-pop" id="celBadge"></div>
+  </div>
+  <div class="cel-msg game-text" id="celMsg"></div>
+  <button class="undo" id="btnUndo">
+    ↩ 되돌리기
+    <div class="timer"><div class="timer-fill" id="undoFill"></div></div>
+  </button>
+</section>
+
+<!-- 양치 왕국 지도 (첫 화면) -->
+<section id="map" class="screen">
+  <div class="map-head">
+    <div class="map-title game-text">🏰 치카 왕국</div>
+    <div class="map-sub">세균 괴물을 물리치고 왕국을 지켜요!</div>
+  </div>
+  <svg class="map-road" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="mapRoad" d=""></path></svg>
+  <div class="map-castle"><img src="images/castle.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '🏰'}))"><b>치카 성</b></div>
+  <div id="mapNodes"></div>
+  <button class="map-go game-text" id="btnMapGo">출발! ▶</button>
+</section>
+
+<!-- 양치 방법 보기 -->
+<section id="guide" class="screen">
+  <div class="guide-head">
+    <div class="guide-title game-text">🪥 양치 방법</div>
+    <button class="video-btn" id="btnVideo" hidden>▶ 양치 영상</button>
+    <div class="guide-dots" id="guideDots"></div>
+  </div>
+  <div class="guide-card">
+    <div class="guide-no" id="guideNo">1</div>
+    <div class="guide-pic" id="guidePic"></div>
+    <div class="guide-text" id="guideText"></div>
+  </div>
+  <div class="guide-bottom">
+    <button class="g-btn" id="btnGuidePrev">◀ 앞으로</button>
+    <button class="g-btn home" id="btnGuideHome"><img class="house" src="images/house.webp" alt="" onerror="this.remove()">처음으로</button>
+    <button class="g-btn next" id="btnGuideNext">다음 ▶</button>
+  </div>
+</section>
+
+<!-- 반 타이머 메뉴 (선생님용) -->
+<div id="timerMenu" class="overlay">
+  <div class="notice-card test-card">
+    <h2><img src="images/timer.png" alt="" style="height:7vh;vertical-align:middle" onerror="this.remove()"> 반 타이머</h2>
+    <p>시간을 고르면 괴물 카드 오른쪽 시계에서 줄어들어요.</p>
+    <div class="timer-choices">
+      <button class="btn" data-min="2">2분</button>
+      <button class="btn" data-min="3">3분</button>
+      <button class="btn" data-min="5">5분</button>
+      <button class="btn" data-min="10">10분</button>
+      <button class="btn" data-min="15">15분</button>
+      <button class="btn" data-min="20">20분</button>
+    </div>
+    <button class="btn danger" id="btnTimerStop">타이머 끄기</button>
+    <button class="btn" id="btnTimerClose">닫기</button>
+  </div>
+</div>
+
+<!-- 내 기록장 (오늘 이미 양치한 친구가 자기 동물을 누르면) -->
+<section id="record" class="screen">
+  <div class="rec-head">
+    <div class="rec-face" id="recFace"></div>
+    <div class="rec-who">
+      <div class="rec-name game-text" id="recName"></div>
+      <div class="rec-exp"><span class="lv" id="recLv">Lv.1</span><div class="exp-bar"><div class="exp-fill" id="recExp"></div></div><span id="recExpText"></span></div>
+    </div>
+    <div class="rec-total"><span class="emoji">⭐</span><b id="recStars">0</b><small>모은 별</small></div>
+  </div>
+  <div class="rec-banner" id="recBanner">오늘은 벌써 했어요! 👍</div>
+  <div class="rec-body">
+    <div class="rec-panel">
+      <h3>📅 나의 양치 달력</h3>
+      <div class="cal" id="recCal"></div>
+    </div>
+    <div class="rec-panel">
+      <h3>🏅 나의 배지</h3>
+      <div class="badges" id="recBadges"></div>
+      <div class="next-badge" id="recNextBadge"></div>
+    </div>
+  </div>
+  <div class="rec-bottom">
+    <button class="g-btn home" id="btnRecHome"><img class="house" src="images/house.webp" alt="" onerror="this.remove()">처음으로</button>
+  </div>
+</section>
+
+<!-- 선생님 메뉴 -->
+<div id="teacherMenu" class="overlay">
+  <div class="notice-card test-card">
+    <h2>⚙ 선생님 메뉴</h2>
+    <div class="t-grid">
+      <button class="btn" id="btnMap">🗺 왕국 지도</button>
+      <button class="btn" id="btnRewardEdit">🎁 학급 보상 정하기</button>
+      <button class="btn" id="btnKings">🏆 이번 주 양치왕</button>
+      <button class="btn" id="btnReset">🔄 초기화</button>
+    </div>
+    <button class="btn" id="btnTeacherClose">닫기</button>
+  </div>
+</div>
+
+<!-- 학급 보상 정하기 -->
+<div id="rewardMenu" class="overlay">
+  <div class="notice-card test-card reward-card">
+    <h2>🎁 학급 보상 정하기</h2>
+    <p>괴물을 물리칠 때마다 반 전체가 받는 보상이에요. 글자를 눌러 바꿀 수 있어요.</p>
+    <div class="reward-list" id="rewardList"></div>
+    <div class="row-btns">
+      <button class="btn" id="btnRewardDefault">처음 보상으로</button>
+      <button class="btn primary" id="btnRewardSave">저장</button>
+      <button class="btn" id="btnRewardClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 보상 상자 -->
+<div id="rewardBox" class="overlay">
+  <div class="chest-card">
+    <div class="chest-stage game-text" id="chestStage">STAGE 1 클리어!</div>
+    <div class="chest emoji" id="chestIcon">🎁</div>
+    <div class="chest-text" id="chestText"></div>
+    <div class="chest-hint">화면을 누르면 닫혀요</div>
+  </div>
+</div>
+
+<!-- 주간 양치왕 -->
+<div id="kingsMenu" class="overlay">
+  <div class="notice-card test-card kings-card">
+    <h2>🏆 반짝 양치왕</h2>
+    <div class="row-btns">
+      <button class="btn" id="btnKingsThis">이번 주</button>
+      <button class="btn" id="btnKingsLast">지난주</button>
+    </div>
+    <p id="kingsInfo"></p>
+    <div class="kings-list" id="kingsList"></div>
+    <div class="row-btns">
+      <button class="btn primary" id="btnKingsPrint">🖨 상장 인쇄</button>
+      <button class="btn" id="btnKingsClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 상장 (인쇄할 때만 보임) -->
+<div id="certs"></div>
+
+<!-- 양치 영상 -->
+<div id="videoBox" class="overlay">
+  <div class="video-card">
+    <video id="videoPlayer" controls playsinline></video>
+    <div class="row-btns" id="videoList"></div>
+    <button class="g-btn home" id="btnVideoClose">닫기</button>
+  </div>
+</div>
+
+<!-- 짧은 안내 ("오늘은 벌써 했어요!" 등) -->
+<div id="notice" class="overlay">
+  <div class="notice-card">
+    <div class="emoji" id="noticeFace"></div>
+    <div id="noticeText"></div>
+  </div>
+</div>
+
+<!-- 초기화 메뉴 (3단계에서 비밀번호가 있는 교사 메뉴 안으로 옮김) -->
+<div id="resetMenu" class="overlay">
+  <div class="notice-card test-card">
+    <h2>🔄 초기화</h2>
+    <p>지운 기록은 되돌릴 수 없어요.</p>
+    <button class="btn" id="btnClearToday">오늘 기록만 지우기</button>
+    <button class="btn danger" id="btnResetAll">모두 처음부터 (모든 기록 지우고 동물 다시 정하기)</button>
+    <button class="btn" id="btnCloseReset">닫기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ───────── 설정값 (필요하면 숫자만 바꾸면 됩니다) ─────────
+  const STORE_KEY = 'brushTeeth.v1';
+  const STUDENT_COUNT = 23;
+  const AUTO_RECORD_SECONDS = 5;   // 점검 화면에서 입력이 없으면 자동 기록까지 걸리는 시간
+  const UNDO_SECONDS = 5;          // 축하 화면에서 "되돌리기" 버튼이 보이는 시간
+  const NOTICE_SECONDS = 2.2;      // "오늘은 벌써 했어요!" 안내가 보이는 시간
+  const IGNORE_TAP_MS = 900;       // 축하 화면이 뜬 직후 겹친 터치를 무시하는 시간
+
+  // 동물 28마리: images/animals.webp 한 장에 모여 있는 그림에서 각 동물의 위치(x, y, 너비, 높이)
+  // 첫 설정 때 이 중 23마리를 무작위로 고릅니다. 그림이 없으면 이모지로 보입니다.
+  const SHEET = { src: 'images/animals.webp', w: 1536, h: 1024 };
+  const ANIMALS = [
+    { id: 'rabbit',    name: '토끼',     emoji: '🐰', box: [35, 77, 187, 234] },
+    { id: 'dog',       name: '강아지',   emoji: '🐶', box: [227, 136, 243, 168] },
+    { id: 'cat',       name: '고양이',   emoji: '🐱', box: [466, 121, 194, 183] },
+    { id: 'bear',      name: '곰',       emoji: '🐻', box: [674, 119, 198, 187] },
+    { id: 'panda',     name: '판다',     emoji: '🐼', box: [884, 125, 199, 182] },
+    { id: 'fox',       name: '여우',     emoji: '🦊', box: [1094, 116, 200, 189] },
+    { id: 'lion',      name: '사자',     emoji: '🦁', box: [1294, 99, 234, 222] },
+    { id: 'tiger',     name: '호랑이',   emoji: '🐯', box: [23, 350, 204, 180] },
+    { id: 'elephant',  name: '코끼리',   emoji: '🐘', box: [228, 361, 250, 166] },
+    { id: 'giraffe',   name: '기린',     emoji: '🦒', box: [478, 323, 177, 213] },
+    { id: 'zebra',     name: '얼룩말',   emoji: '🦓', box: [673, 336, 177, 200] },
+    { id: 'monkey',    name: '원숭이',   emoji: '🐵', box: [850, 352, 223, 179] },
+    // 코알라는 왼쪽 아래에 원숭이 귀가 조금 걸쳐 있어 그 부분을 잘라 냄
+    { id: 'koala',     name: '코알라',   emoji: '🐨', box: [1074, 354, 236, 176], clip: 'polygon(0 0,100% 0,100% 100%,7.5% 100%,7.5% 40%,0 40%)' },
+    { id: 'penguin',   name: '펭귄',     emoji: '🐧', box: [1310, 358, 207, 175] },
+    { id: 'hamster',   name: '햄스터',   emoji: '🐹', box: [25, 561, 205, 188] },
+    { id: 'squirrel',  name: '다람쥐',   emoji: '🐿️', box: [246, 564, 196, 182] },
+    { id: 'chick',     name: '병아리',   emoji: '🐤', box: [451, 558, 192, 187] },
+    { id: 'duck',      name: '오리',     emoji: '🦆', box: [652, 562, 198, 185] },
+    { id: 'alpaca',    name: '알파카',   emoji: '🦙', box: [859, 552, 210, 200] },
+    { id: 'otter',     name: '수달',     emoji: '🦦', box: [1078, 580, 197, 161] },
+    { id: 'redpanda',  name: '레서판다', emoji: '🦊', box: [1290, 564, 223, 180] },
+    { id: 'dolphin',   name: '돌고래',   emoji: '🐬', box: [15, 792, 209, 177] },
+    { id: 'dino',      name: '공룡',     emoji: '🦕', box: [233, 783, 200, 188] },
+    { id: 'wolf',      name: '늑대',     emoji: '🐺', box: [443, 786, 199, 189] },
+    { id: 'sheep',     name: '양',       emoji: '🐑', box: [642, 784, 212, 193] },
+    { id: 'deer',      name: '사슴',     emoji: '🦌', box: [854, 770, 211, 210] },
+    { id: 'pig',       name: '돼지',     emoji: '🐷', box: [1071, 800, 209, 180] },
+    { id: 'raccoon',   name: '너구리',   emoji: '🦝', box: [1289, 790, 221, 186] },
+  ];
+  const ANIMAL_BY_ID = Object.fromEntries(ANIMALS.map(a => [a.id, a]));
+  const ANIMAL_BY_NAME = Object.fromEntries(ANIMALS.map(a => [a.name, a]));
+
+  // 그림 파일을 읽을 수 있는지 미리 확인 (없으면 이모지로)
+  let sheetOK = true;
+  const sheetImg = new Image();
+  sheetImg.onerror = () => { sheetOK = false; if (currentScreen === 'home') renderHome(); };
+  sheetImg.src = SHEET.src;
+
+  // 학생의 동물 그림 HTML (size: 가장 긴 쪽 길이, vh 단위)
+  function faceHTML(s, size) {
+    const a = ANIMAL_BY_ID[s.id] || ANIMAL_BY_NAME[s.name];
+    if (!a || !sheetOK) {
+      return `<span class="emoji" style="font-size:${size * 0.85}vh">${s.emoji}</span>`;
+    }
+    const [x, y, w, h] = a.box;
+    const k = size / Math.max(w, h);
+    const f = n => (n * k).toFixed(3) + 'vh';
+    return `<span class="sprite" role="img" aria-label="${a.name}" style="` +
+      `width:${f(w)};height:${f(h)};` +
+      `background-image:url('${SHEET.src}');background-size:${f(SHEET.w)} ${f(SHEET.h)};` +
+      `background-position:-${f(x)} -${f(y)};` +
+      (a.clip ? `clip-path:${a.clip};` : '') + `"></span>`;
+  }
+
+  const CHECKS = [
+    { icon: '⏱️', label: '2분 동안', art: 'images/check-timer.webp' },
+    { icon: '🦷', label: '어금니 안쪽', art: 'images/check-molar.webp' },
+    { icon: '👅', label: '혀', art: 'images/check-tongue.webp' },
+  ];
+
+  // ───────── 저장 ─────────
+  function emptyData() {
+    return {
+      version: 1, createdAt: new Date().toISOString(), students: [], records: {},
+      monster: newMonsterState(0, 0),
+      defeated: [],   // 물리친 괴물 (도감용): { index, date }
+    };
+  }
+
+  // ───────── 세균 괴물 ─────────
+  // 기록 마감 시각 (마감 기능 자체는 3단계에서. 지금은 타이머 표시만)
+  const CLOSE_HOUR = 13, CLOSE_MINUTE = 10;
+  const COUNTDOWN_MINUTES = 60;   // 마감 몇 분 전부터 남은 시간을 셀지
+  const HURRY_MINUTES = 5;        // 이때부터 숫자가 빨간색
+
+  const FIRST_MONSTER_HP = 300;   // 괴물 체력 (23명이 하루 별 2.5개쯤 → 약 5일)
+  const MONSTER_HP_STEP = 0;      // 다음 괴물마다 늘어나는 체력 (0 = 모두 같음)
+  const MONSTERS = [
+    '충치균', '입냄새균', '끈적 플라그', '사탕 좋아 세균', '잇몸 간질이',
+    '어금니 숨바꼭질', '혓바닥 이끼', '젤리 세균', '초콜릿 세균', '세균 대왕',
+  ];
+
+  // index: 몇 번째 괴물인지, base: 이 괴물이 나타났을 때까지 쌓인 전체 공격력(별 합계)
+  function newMonsterState(index, base) {
+    return { index, base, unit: 'stars', maxHp: FIRST_MONSTER_HP + MONSTER_HP_STEP * index };
+  }
+
+  // 받침이 있으면 '이', 없으면 '가' (충치균이 / 끈적 플라그가)
+  function josaIGa(word) {
+    const c = word.charCodeAt(word.length - 1) - 0xAC00;
+    return c >= 0 && c < 11172 && c % 28 ? '이' : '가';
+  }
+
+  function josaEulReul(word) {
+    const c = word.charCodeAt(word.length - 1) - 0xAC00;
+    return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
+  }
+
+  // ───────── 히어로 레벨 ─────────
+  // 양치 1번 = 경험치 1 + 별 개수. Lv.2까지 10, 그다음부터 5씩 더 필요 (10, 15, 20 …)
+  function expGain(stars) { return 1 + stars; }
+  function heroExp(no) {
+    return Object.values(data.records).reduce((n, day) => n + (day[no] ? expGain(day[no].stars || 0) : 0), 0);
+  }
+  function levelOf(exp) {
+    let lv = 1, need = 10;
+    while (exp >= need) { exp -= need; lv++; need += 5; }
+    return lv;
+  }
+
+  // 공격력 = 별 개수 (별 0개면 공격이 빗나감)
+  function totalDamage(records = data.records) {
+    return Object.values(records).reduce((n, day) =>
+      n + Object.values(day).reduce((m, r) => m + (r.stars || 0), 0), 0);
+  }
+
+  // 남은 체력 = 최대 체력 - (이 괴물이 나타난 뒤 모은 별 개수)
+  function monsterHp() {
+    const m = data.monster;
+    const hits = totalDamage() - m.base;
+    return Math.max(0, Math.min(m.maxHp, m.maxHp - hits));
+  }
+
+  // 체력이 0이면 도감에 넣고 다음 괴물 등장. 바뀌었으면 true
+  function advanceMonsterIfDefeated() {
+    if (monsterHp() > 0) return false;
+    data.defeated.push({ index: data.monster.index, date: todayKey() });
+    data.monster = newMonsterState(data.monster.index + 1, totalDamage());
+    save();
+    return true;
+  }
+
+  function monsterName(index) { return MONSTERS[index % MONSTERS.length]; }
+  function monsterFile(index) {
+    return `images/monster-${String((index % MONSTERS.length) + 1).padStart(2, '0')}.webp`;
+  }
+  function monsterImgHTML(index, cls) {
+    return `<img class="${cls}" src="${monsterFile(index)}" alt="${monsterName(index)}" ` +
+      `onerror="this.replaceWith(Object.assign(document.createElement('div'), {className: 'emoji monster-fallback', textContent: '🦠'}))">`;
+  }
+
+  function load() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORE_KEY);
+    } catch (e) {
+      showSaveError();
+      return emptyData();
+    }
+    if (!raw) return emptyData();
+    try {
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.students) || typeof d.records !== 'object' || d.records === null) {
+        throw new Error('형식이 맞지 않음');
+      }
+      // 괴물 정보가 없거나 예전 방식(양치 횟수)이면 지금 괴물을 체력 가득으로 다시 시작
+      if (!d.monster || d.monster.unit !== 'stars') d.monster = newMonsterState(d.monster ? d.monster.index : 0, totalDamage(d.records));
+      d.monster.maxHp = newMonsterState(d.monster.index, 0).maxHp;   // 체력 설정이 바뀌면 따라감
+      if (!Array.isArray(d.defeated)) d.defeated = [];
+      return d;
+    } catch (e) {
+      // 망가진 데이터는 지우지 않고 따로 보관한 뒤 새로 시작
+      try { localStorage.setItem(STORE_KEY + '.broken.' + Date.now(), raw); } catch (_) {}
+      alert('저장된 기록을 읽을 수 없어 새로 시작합니다. (원래 기록은 따로 보관해 두었습니다)');
+      return emptyData();
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      $('saveError').hidden = true;
+      return true;
+    } catch (e) {
+      showSaveError();
+      return false;
+    }
+  }
+
+  function showSaveError() {
+    const el = document.getElementById('saveError');
+    if (el) el.hidden = false;
+  }
+
+  // ───────── 도우미 ─────────
+  function $(id) { return document.getElementById(id); }
+
+  function todayKey(d = new Date()) {
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function todayLabel(d = new Date()) {
+    return `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function todayRecords() {
+    return data.records[todayKey()] || {};
+  }
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    currentScreen = id;
+  }
+
+  // 아래에서 위로 줄어드는 시간 막대를 처음부터 다시 시작
+  function restartBar(el, seconds) {
+    el.style.transition = 'none';
+    el.style.transform = 'scaleX(1)';
+    void el.offsetWidth;
+    el.style.transition = `transform ${seconds}s linear`;
+    el.style.transform = 'scaleX(0)';
+  }
+
+  // ───────── 소리 (파일 없이 만든 짧고 부드러운 소리) ─────────
+  let audioCtx = null;
+  function tone(freq, dur = 0.15, delay = 0, vol = 0.14, type = 'sine') {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    } catch (e) { /* 소리가 안 나도 기록은 계속 */ }
+  }
+  const sfx = {
+    tap: () => tone(660, 0.12),
+    check: () => { tone(880, 0.12); tone(1320, 0.15, 0.08, 0.1); },
+    uncheck: () => tone(440, 0.12),
+    done: () => [523, 659, 784].forEach((f, i) => tone(f, 0.2, i * 0.1, 0.12)),
+    star: i => tone(1046 + i * 220, 0.2, 0, 0.12, 'triangle'),
+    notice: () => { tone(587, 0.15); tone(587, 0.15, 0.18, 0.1); },
+    undo: () => { tone(523, 0.15); tone(392, 0.2, 0.12, 0.1); },
+    boing: () => { tone(392, 0.12, 0, 0.1); tone(587, 0.12, 0.1, 0.1); tone(784, 0.18, 0.2, 0.1); },
+    hit: () => { tone(220, 0.15, 0, 0.12, 'square'); tone(165, 0.2, 0.08, 0.08, 'square'); },
+    whoosh: () => [500, 700, 950].forEach((f, i) => tone(f, 0.08, i * 0.05, 0.07, 'triangle')),
+    levelUp: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, i * 0.09, 0.1, 'triangle')),
+    win: () => [784, 784, 784, 1046].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.12, i * 0.14, 0.12, 'triangle')),
+    miss: () => { tone(392, 0.12, 0, 0.08, 'triangle'); tone(311, 0.2, 0.12, 0.08, 'triangle'); },
+    timesUp: () => [880, 659, 880, 659, 1046].forEach((f, i) => tone(f, 0.22, i * 0.25, 0.14, 'triangle')),
+    appear: () => { tone(330, 0.15, 0, 0.1, 'square'); tone(247, 0.25, 0.15, 0.1, 'square'); },
+  };
+
+  // ───────── 상태 ─────────
+  let data = load();
+  let currentScreen = null;
+  let shownDay = todayKey();
+  let pending = [];          // 첫 설정에서 섞은 결과
+  let current = null;        // 점검 중인 학생 { student, checks: [bool,bool,bool] }
+  let lastRecord = null;     // 되돌리기 대상 { key, no, student }
+  let autoTimer = null, celTimer = null, noticeTimer = null, starTimers = [];
+  let celShownAt = 0;
+  let justDoneNo = null;     // 방금 양치를 기록한 번호 (대기 화면에서 통통 튀게)
+  let shownHp = null;        // 게이지에 마지막으로 보여 준 체력
+
+  // ───────── 첫 설정 ─────────
+  function openSetup() {
+    pending = shuffle(ANIMALS).slice(0, STUDENT_COUNT)
+      .map((a, i) => ({ no: i + 1, id: a.id, name: a.name, emoji: a.emoji }));
+    renderSetup();
+    show('setup');
+  }
+
+  function renderSetup() {
+    $('setupGrid').innerHTML = pending.map(s =>
+      `<div class="setup-cell"><span class="no">${s.no}</span><span class="face">${faceHTML(s, 6)}</span><span class="name">${s.name}</span></div>`
+    ).join('');
+  }
+
+  $('btnShuffle').addEventListener('click', () => { sfx.tap(); openSetup(); });
+  $('btnPrint').addEventListener('click', () => window.print());
+  $('btnStart').addEventListener('click', () => {
+    if (!confirm('이대로 시작할까요? 시작하면 동물이 1년 동안 바뀌지 않아요.')) return;
+    data.students = pending;
+    data.assignedAt = new Date().toISOString();
+    save();
+    goHome();
+  });
+
+  // ───────── 대기 화면 ─────────
+  function renderHome() {
+    shownDay = todayKey();
+    const day = todayRecords();
+    $('todayLabel').textContent = todayLabel();
+    $('doneCount').textContent = data.students.filter(s => day[s.no]).length;
+    $('totalCount').textContent = data.students.length;
+
+    const grid = $('grid');
+    grid.innerHTML = '';
+    data.students.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'animal' + (day[s.no] ? ' done' : '') + (s.no === justDoneNo && day[s.no] ? ' pop' : '');
+      b.innerHTML =
+        `<span class="no">${s.no}</span>` +
+        `<span class="face">${faceHTML(s, 12)}</span>` +
+        `<span class="name"><b class="lv">Lv.${levelOf(heroExp(s.no))}</b>${s.name}</span>` +
+        `<span class="done-badge">✓</span>`;
+      b.addEventListener('click', () => onAnimal(s));
+      grid.appendChild(b);
+    });
+
+    // 남는 칸에는 "양치 방법 보기" 버튼
+    if (data.students.length < 24) {
+      // 양치 방법 보기 (아이 손이 닿는 아래쪽 칸)
+      const m = document.createElement('button');
+      m.className = 'guide-cell';
+      m.innerHTML = '<img src="images/logo.webp" alt="" onerror="this.remove()"><div>양치 방법</div>';
+      m.addEventListener('click', () => { sfx.tap(); openGuide(); });
+      grid.appendChild(m);
+    }
+    renderMonster();
+  }
+
+  // 괴물 그림·이름 (게이지는 updateHp에서)
+  function renderMonster() {
+    const m = data.monster;
+    const name = MONSTERS[m.index % MONSTERS.length];
+    if ($('monsterPic').dataset.index !== String(m.index)) {
+      $('monsterPic').dataset.index = m.index;
+      const file = `images/monster-${String((m.index % MONSTERS.length) + 1).padStart(2, '0')}.webp`;
+      $('monsterPic').innerHTML =
+        `<img class="monster-img" src="${file}" alt="${name}" ` +
+        `onerror="this.replaceWith(Object.assign(document.createElement('div'), {className: 'emoji monster-fallback', textContent: '🦠'}))">`;
+    }
+    $('monsterName').textContent = name;
+    $('hpMax').textContent = m.maxHp;
+    renderStage();
+  }
+
+  // 스테이지: 10마리씩 한 판. 물리친 칸 ✓, 지금 칸 노란 테두리, 남은 칸 ?, 마지막은 대왕(👑)
+  function renderStage() {
+    const i = data.monster.index;
+    const start = Math.floor(i / MONSTERS.length) * MONSTERS.length;
+    $('stageLabel').textContent = 'STAGE ' + (i + 1);
+    let html = '';
+    for (let k = start; k < start + MONSTERS.length; k++) {
+      const cls = k < i ? 'clear' : k === i ? 'now' : 'lock';
+      const boss = k === start + MONSTERS.length - 1 ? ' boss' : '';
+      html += `<span class="stage-slot ${cls}${boss}">` + (k <= i ? monsterImgHTML(k, '') : '?') + '</span>';
+    }
+    $('stagePath').innerHTML = html;
+  }
+
+  // 게이지 막대 하나 그리기 (smooth=false면 애니메이션 없이 바로)
+  function setGauge(fill, hp, max, smooth) {
+    const pct = (hp / max) * 100;
+    if (!smooth) fill.style.transition = 'none';
+    fill.style.width = pct + '%';
+    fill.classList.toggle('mid', pct <= 50 && pct > 25);
+    fill.classList.toggle('low', pct <= 25);
+    if (!smooth) { void fill.offsetWidth; fill.style.transition = ''; }
+  }
+
+  // 대기 화면 체력 게이지
+  function updateHp(animate) {
+    const m = data.monster;
+    const hp = monsterHp();
+    setGauge($('hpFill'), hp, m.maxHp, true);
+    $('hpNow').textContent = hp;
+    const name = MONSTERS[m.index % MONSTERS.length];
+    $('monsterCaption').textContent = hp === 0 ? '물리쳤어요! 🎉' : '양치해서 물리쳐요!';
+
+    if (animate && shownHp !== null && hp < shownHp) {
+      const diff = shownHp - hp;
+      const hit = $('hpHit');
+      hit.classList.remove('on'); void hit.offsetWidth; hit.classList.add('on');
+      const dmg = document.createElement('div');
+      dmg.className = 'dmg';
+      dmg.textContent = '-' + diff;
+      document.querySelector('.monster-card').appendChild(dmg);
+      setTimeout(() => dmg.remove(), 1000);
+      sfx.hit();
+    }
+    shownHp = hp;
+  }
+
+  function goHome() {
+    const wasPop = justDoneNo;
+    const newMonster = advanceMonsterIfDefeated();   // 물리쳤으면 다음 괴물
+    renderHome();
+    show('home');
+    updateClock();
+    justDoneNo = null;
+    if (wasPop) {
+      // 카드가 통통 튄 다음 게이지가 줄어듦 (공격 장면에서 이미 -1을 보여 줬으니 조용히)
+      setTimeout(() => sfx.boing(), 150);
+      setTimeout(() => updateHp(false), 650);
+    } else {
+      requestAnimationFrame(() => updateHp(false));
+    }
+    // 물리쳤으면: 보상 상자 → (닫으면) 새 괴물 등장
+    if (newMonster) setTimeout(() => showRewardBox(data.monster.index - 1), wasPop ? 1100 : 300);
+  }
+
+  // 새 괴물 등장 안내
+  function showNewMonster() {
+    const i = data.monster.index;
+    $('noticeFace').innerHTML = monsterImgHTML(i, 'notice-mon');
+    $('noticeText').innerHTML = `새 괴물 등장!<br>${monsterName(i)}`;
+    $('notice').classList.add('on');
+    sfx.appear();
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(closeNotice, 3500);
+  }
+
+  function onAnimal(s) {
+    if (todayRecords()[s.no]) {
+      // 오늘 이미 했으면 내 기록장 보여 주기
+      sfx.notice();
+      openRecord(s, true);
+      return;
+    }
+    sfx.tap();
+    openCheck(s);
+  }
+
+  // ───────── 점검 화면 ─────────
+  function openCheck(s) {
+    current = { student: s, checks: CHECKS.map(() => false) };
+    $('checkNo').textContent = s.no;
+    $('checkFace').innerHTML = faceHTML(s, 19);
+    renderChecks();
+    show('check');
+    startAuto();
+  }
+
+  // 그림 (없으면 이모지로)
+  function artHTML(src, fallback) {
+    return `<img src="${src}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '${fallback}'}))">`;
+  }
+
+  function renderChecks() {
+    $('checks').innerHTML = '';
+    CHECKS.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'check-card' + (current.checks[i] ? ' on' : '');
+      b.innerHTML =
+        `<span class="emoji plus">⭐</span>` +
+        `<span class="tick">✓</span>` +
+        `<span class="icon">${artHTML(c.art, c.icon)}</span>` +
+        `<span class="label">${c.label}</span>`;
+      b.addEventListener('click', () => toggleCheck(i, b));
+      $('checks').appendChild(b);
+    });
+  }
+
+  function toggleCheck(i, el) {
+    if (!current) return;
+    current.checks[i] = !current.checks[i];
+    el.classList.toggle('on', current.checks[i]);
+    current.checks[i] ? sfx.check() : sfx.uncheck();
+    startAuto();
+  }
+
+  function startAuto() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(finishCheck, AUTO_RECORD_SECONDS * 1000);
+    restartBar($('autoFill'), AUTO_RECORD_SECONDS);
+  }
+
+  function finishCheck() {
+    clearTimeout(autoTimer);
+    if (!current) return;
+    const { student, checks } = current;
+    current = null;
+
+    const key = todayKey();
+    data.records[key] = data.records[key] || {};
+    if (data.records[key][student.no]) { goHome(); return; }   // 이미 기록됨 (중복 방지)
+
+    const stars = checks.filter(Boolean).length;
+    data.records[key][student.no] = {
+      stars,
+      checks: checks.map(c => (c ? 1 : 0)),
+      at: new Date().toISOString(),
+    };
+    save();
+    lastRecord = { key, no: student.no, student };
+    justDoneNo = student.no;
+    showCelebrate(student, stars);
+  }
+
+  $('btnDone').addEventListener('click', finishCheck);
+  $('btnBack').addEventListener('click', () => {
+    clearTimeout(autoTimer);
+    current = null;
+    sfx.tap();
+    goHome();
+  });
+
+  // ───────── 축하 화면 ─────────
+  // 같은 애니메이션을 다시 처음부터 틀기
+  function replay(el, cls) {
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  }
+
+  // 공격 장면: 별 → 칫솔 거품 발사 → 괴물 흔들림 + HP 감소 → (레벨 업)
+  function showCelebrate(s, stars) {
+    celShownAt = Date.now();
+    const m = data.monster;
+    const hpAfter = monsterHp();
+    const hpBefore = Math.max(0, Math.min(m.maxHp, m.maxHp - (totalDamage() - stars - m.base)));
+    const dmgNum = hpBefore - hpAfter;   // 별 개수만큼 (마지막 한 방은 남은 체력만큼)
+    const expAfter = heroExp(s.no);
+    const lvBefore = levelOf(expAfter - expGain(stars));
+    const lvAfter = levelOf(expAfter);
+
+    $('celHeroName').innerHTML = `${s.name} <span class="lv">Lv.${lvBefore}</span>`;
+    $('celFace').innerHTML = faceHTML(s, 26);
+    $('celFace').className = 'face';
+    replay($('celFace'), 'hop');
+    $('celEnemyName').textContent = monsterName(m.index);
+    $('celEnemy').className = 'enemy-pic';
+    $('celEnemy').innerHTML = monsterImgHTML(m.index, '');
+    setGauge($('celHpFill'), hpBefore, m.maxHp, false);
+    $('celHpNow').textContent = hpBefore;
+    $('celShot').className = 'shot';
+    $('celLevelUp').className = 'levelup';
+    $('celKO').className = 'ko-stamp game-text';
+    $('celStars').innerHTML = CHECKS.map(() => '<span class="emoji star-slot">⭐</span>').join('');
+    $('celMsg').textContent = stars === 3 ? '최고예요! 반짝반짝!' : stars > 0 ? '잘했어요!' : '기록했어요!';
+
+    show('celebrate');
+    sfx.done();
+
+    const slots = $('celStars').children;
+    starTimers.forEach(clearTimeout);
+    starTimers = [];
+    const later = (ms, fn) => starTimers.push(setTimeout(fn, ms));
+    for (let i = 0; i < stars; i++) {
+      later(450 + i * 380, () => { slots[i].classList.add('on'); sfx.star(i); });
+    }
+
+    // 공격!
+    const tAttack = 650 + stars * 380;
+    later(tAttack, () => {
+      replay($('celFace'), 'attack');
+      replay($('celShot'), 'go');
+      sfx.whoosh();
+    });
+    later(tAttack + 450, () => {
+      $('celShot').className = 'shot';
+      if (dmgNum === 0) {   // 별 0개: 빗나감
+        const miss = document.createElement('div');
+        miss.className = 'dmg miss';
+        miss.textContent = '빗나갔다!';
+        $('celEnemy').parentNode.appendChild(miss);
+        later(1000, () => miss.remove());
+        $('celMsg').textContent = '내일은 별을 모아서 공격해요!';
+        sfx.miss();
+        return;
+      }
+      replay($('celEnemy'), 'hit');
+      setGauge($('celHpFill'), hpAfter, m.maxHp, true);
+      $('celHpNow').textContent = hpAfter;
+      replay($('celHpHit'), 'on');
+      const dmg = document.createElement('div');
+      dmg.className = 'dmg';
+      dmg.textContent = '-' + dmgNum;
+      dmg.classList.toggle('big', dmgNum >= 3);
+      $('celEnemy').parentNode.appendChild(dmg);
+      later(1000, () => dmg.remove());
+      sfx.hit();
+    });
+
+    if (hpAfter === 0 && dmgNum > 0) {
+      // 마지막 한 방! 괴물이 빙글 돌며 사라짐
+      later(tAttack + 1000, () => {
+        $('celEnemy').className = 'enemy-pic ko';
+        $('celKO').className = 'ko-stamp game-text on';
+        $('celMsg').textContent = `${monsterName(m.index)}${josaEulReul(monsterName(m.index))} 물리쳤어요! 🎉`;
+        sfx.win();
+      });
+    }
+
+    // 새 배지 (누적 별이 기준을 넘었을 때) — 레벨 업보다 먼저 보여 줌
+    const starsAfter = starsOf(s.no);
+    const newBadge = BADGES.find(b => starsAfter - stars < b.at && starsAfter >= b.at);
+    $('celBadge').className = 'badge-pop';
+    if (newBadge) {
+      later(tAttack + (hpAfter === 0 && dmgNum > 0 ? 2000 : 1100), () => {
+        $('celBadge').innerHTML = badgeImgHTML(newBadge) + `<b>새 배지! ${newBadge.name}</b>`;
+        $('celBadge').className = 'badge-pop on';
+        sfx.levelUp();
+      });
+    } else if (hpAfter === 0 && dmgNum > 0) {
+      // 물리친 장면을 방해하지 않도록 레벨 업 띠는 생략 (카드에는 반영됨)
+    } else if (lvAfter > lvBefore) {
+      later(tAttack + 1100, () => {
+        $('celLevelUp').textContent = `⬆ 레벨 업! Lv.${lvAfter}`;
+        $('celLevelUp').className = 'levelup on';
+        $('celHeroName').innerHTML = `${s.name} <span class="lv">Lv.${lvAfter}</span>`;
+        sfx.levelUp();
+      });
+    }
+
+    restartBar($('undoFill'), UNDO_SECONDS);
+    clearTimeout(celTimer);
+    celTimer = setTimeout(endCelebrate, UNDO_SECONDS * 1000);
+  }
+
+  function endCelebrate() {
+    clearTimeout(celTimer);
+    starTimers.forEach(clearTimeout);
+    starTimers = [];
+    lastRecord = null;
+    goHome();
+  }
+
+  $('celebrate').addEventListener('click', () => {
+    if (Date.now() - celShownAt < IGNORE_TAP_MS) return;   // "완료!"를 두 번 누른 경우
+    endCelebrate();
+  });
+
+  $('btnUndo').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!lastRecord) return;
+    const { key, no, student } = lastRecord;
+    if (data.records[key]) {
+      delete data.records[key][no];
+      if (Object.keys(data.records[key]).length === 0) delete data.records[key];
+      save();
+    }
+    sfx.undo();
+    justDoneNo = null;
+    endCelebrate();
+    notice(student, '되돌렸어요');
+  });
+
+  // ───────── 짧은 안내 ─────────
+  function notice(face, text) {
+    $('noticeFace').innerHTML = faceHTML(face, 20);
+    $('noticeText').textContent = text;
+    $('notice').classList.add('on');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(closeNotice, NOTICE_SECONDS * 1000);
+  }
+  function closeNotice() {
+    clearTimeout(noticeTimer);
+    $('notice').classList.remove('on');
+  }
+  $('notice').addEventListener('click', closeNotice);
+
+  // ───────── 초기화 메뉴 ─────────
+  const closeReset = () => $('resetMenu').classList.remove('on');
+  $('btnReset').addEventListener('click', () => $('resetMenu').classList.add('on'));
+  $('btnCloseReset').addEventListener('click', closeReset);
+  $('resetMenu').addEventListener('click', e => { if (e.target.id === 'resetMenu') closeReset(); });   // 바깥을 누르면 닫기
+  $('btnClearToday').addEventListener('click', () => {
+    if (!confirm('오늘 기록을 모두 지울까요?')) return;
+    delete data.records[todayKey()];
+    save();
+    closeReset();
+    goHome();
+  });
+  $('btnResetAll').addEventListener('click', () => {
+    if (!confirm('모든 기록과 동물 배정을 지우고 처음부터 시작할까요?')) return;
+    if (!confirm('정말 모두 지울까요? 되돌릴 수 없어요.')) return;
+    data = emptyData();
+    save();
+    closeReset();
+    openSetup();
+  });
+
+  // ───────── 기타 ─────────
+  $('btnFull').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  });
+
+  // 길게 눌렀을 때 뜨는 메뉴 막기
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // 날짜가 바뀌면 대기 화면을 새로 그림 (켜 둔 채로 다음 날이 되어도 괜찮도록)
+  setInterval(() => {
+    if (currentScreen === 'home' && todayKey() !== shownDay) renderHome();
+  }, 30 * 1000);
+
+  // ───────── 화면 비율 맞추기 ─────────
+  // 크기는 16:9 전자칠판 기준(vh)으로 만들었음. 화면이 그보다 좁으면(4:3 등) 전체를 조금 줄여서 겹치지 않게
+  function fitScreen() {
+    const z = Math.min(1, (innerWidth / innerHeight) / (16 / 9));
+    document.body.style.zoom = z < 0.98 ? z.toFixed(3) : '';
+  }
+  fitScreen();
+  addEventListener('resize', fitScreen);
+
+  // ───────── 마감 타이머 ─────────
+  // 마감 60분 전부터 "남은 시간"을 초 단위로 셈. 그 전에는 마감 시각만, 지나면 "끝!"
+  const TIMER_KEY = STORE_KEY + '.timerEnd';   // 반 타이머: 새로고침해도 이어지도록 끝나는 시각을 저장
+  let timerRang = true;   // 끝 알림을 이미 울렸는지
+  try { timerRang = Date.now() >= (Number(localStorage.getItem(TIMER_KEY)) || 0); } catch (_) {}
+
+  function fmtLeft(left) {   // "12:29"는 시각(12시 29분)으로 읽힐 수 있어서 "12분 29초"로 씀
+    const mm = Math.floor(left / 60), ss = left % 60;
+    return mm > 0 ? `${mm}<small>분</small> ${String(ss).padStart(2, '0')}<small>초</small>` : `${ss}<small>초</small>`;
+  }
+
+  function updateClock(now = new Date()) {
+    const clock = $('clock');
+    // 반 타이머가 켜져 있으면 그것을 먼저 보여 줌 (끝난 뒤 1분 동안 "시간 끝!")
+    const timerEnd = Number(localStorage.getItem(TIMER_KEY)) || 0;
+    if (timerEnd && now - timerEnd < 60 * 1000) {
+      const tl = Math.ceil((timerEnd - now) / 1000);
+      clock.classList.add('class-timer');
+      clock.classList.toggle('hurry', tl > 0 && tl <= 30);
+      clock.classList.toggle('over', tl <= 0);
+      $('clockLabel').textContent = '⏱ 반 타이머';   // 타이머 그림에는 "02:00"이 그려져 있어 헷갈리므로 이모지로
+      $('clockTime').innerHTML = tl > 0 ? fmtLeft(tl) : '시간 끝!';
+      return;
+    }
+    clock.classList.remove('class-timer');
+
+    const close = new Date(now);
+    close.setHours(CLOSE_HOUR, CLOSE_MINUTE, 0, 0);
+    const left = Math.ceil((close - now) / 1000);   // 남은 초
+    let label, time;
+    if (left <= 0) {
+      label = '오늘 기록'; time = '끝!';
+    } else if (left > COUNTDOWN_MINUTES * 60) {
+      label = '⏰ 기록 마감';
+      time = `${CLOSE_HOUR > 12 ? CLOSE_HOUR - 12 : CLOSE_HOUR}<small>시</small> ${CLOSE_MINUTE}<small>분</small>`;
+    } else {
+      label = '⏰ 마감까지';
+      time = fmtLeft(left);
+    }
+    clock.classList.toggle('hurry', left > 0 && left <= HURRY_MINUTES * 60);
+    clock.classList.toggle('over', left <= 0);
+    $('clockLabel').textContent = label;
+    $('clockTime').innerHTML = time;
+  }
+  updateClock();
+  setInterval(() => {
+    if (currentScreen === 'home') updateClock();
+    // 반 타이머가 끝나는 순간: 어느 화면에서든 알림 소리 + 안내 한 번
+    const end = Number(localStorage.getItem(TIMER_KEY)) || 0;
+    if (end && !timerRang && Date.now() >= end) {
+      timerRang = true;
+      sfx.timesUp();
+      if (currentScreen === 'home') {
+        $('noticeFace').innerHTML = '<span class="emoji">⏰</span>';
+        $('noticeText').textContent = '시간 끝!';
+        $('notice').classList.add('on');
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(closeNotice, 3000);
+      }
+    }
+  }, 1000);
+
+  // ───────── 반 타이머 (선생님용) ─────────
+  const closeTimerMenu = () => $('timerMenu').classList.remove('on');
+  $('btnTimer').addEventListener('click', () => $('timerMenu').classList.add('on'));
+  $('btnTimerClose').addEventListener('click', closeTimerMenu);
+  $('timerMenu').addEventListener('click', e => { if (e.target.id === 'timerMenu') closeTimerMenu(); });
+  document.querySelectorAll('#timerMenu [data-min]').forEach(b => b.addEventListener('click', () => {
+    try { localStorage.setItem(TIMER_KEY, String(Date.now() + Number(b.dataset.min) * 60 * 1000)); } catch (_) {}
+    timerRang = false;
+    sfx.tap();
+    closeTimerMenu();
+    updateClock();
+  }));
+  $('btnTimerStop').addEventListener('click', () => {
+    try { localStorage.removeItem(TIMER_KEY); } catch (_) {}
+    closeTimerMenu();
+    updateClock();
+  });
+
+  // ───────── 양치 방법 보기 ─────────
+  // 그림은 images/guide-1.webp ~ guide-6.webp 를 넣으면 그것으로 바뀜. 없으면 지금 있는 그림/이모지로
+  const GUIDE = [
+    { text: '칫솔에 치약을<br>콩알만큼 짜요', sub: '너무 많이 짜지 않아요', alt: 'images/logo.webp', emoji: '🪥' },
+    { text: '앞니는<br>동글동글 문질러요', sub: '위아래 모두 동그랗게', emoji: '😁' },
+    { text: '어금니 씹는 곳은<br>앞뒤로 쓱쓱', sub: '울퉁불퉁한 곳을 꼼꼼히', alt: 'images/check-molar.webp', emoji: '🦷' },
+    { text: '어금니 안쪽도<br>잊지 말아요', sub: '혀 쪽 이 안쪽까지', alt: 'images/check-molar.webp', emoji: '🦷' },
+    { text: '혀도 살살<br>닦아요', sub: '세균이 숨어 있어요', alt: 'images/check-tongue.webp', emoji: '👅' },
+    { text: '2분 동안 닦고<br>물로 헹궈요', sub: '퉤퉤! 깨끗하게', alt: 'images/timer.png', emoji: '🚰' },
+  ];
+  let guideStep = 0;
+
+  function openGuide() {
+    guideStep = 0;
+    renderGuide();
+    show('guide');
+  }
+
+  function renderGuide() {
+    const g = GUIDE[guideStep];
+    const n = guideStep + 1;
+    $('guideNo').textContent = n;
+    $('guideText').innerHTML = `${g.text}<small>${g.sub}</small>`;
+    // guide-N.webp → (없으면) 대신 쓸 그림 → (그것도 없으면) 이모지
+    const emojiFallback = `this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '${g.emoji}'}))`;
+    const onerr = g.alt
+      ? `if (this.dataset.f) { ${emojiFallback} } else { this.dataset.f = 1; this.src = '${g.alt}'; }`
+      : emojiFallback;
+    $('guidePic').innerHTML = `<img src="images/guide-${n}.png" alt="" onerror="${onerr.replace(/"/g, '&quot;')}">`;
+    $('guideDots').innerHTML = GUIDE.map((_, i) => `<span class="${i === guideStep ? 'on' : ''}"></span>`).join('');
+    $('btnGuidePrev').disabled = guideStep === 0;
+    $('btnGuideNext').innerHTML = guideStep === GUIDE.length - 1 ? '다 봤어요 ✓' : '다음 ▶';
+  }
+
+  $('btnGuidePrev').addEventListener('click', () => { if (guideStep > 0) { guideStep--; sfx.tap(); renderGuide(); } });
+  $('btnGuideNext').addEventListener('click', () => {
+    sfx.tap();
+    if (guideStep < GUIDE.length - 1) { guideStep++; renderGuide(); }
+    else goHome();
+  });
+  $('btnGuideHome').addEventListener('click', () => { sfx.tap(); goHome(); });
+
+  // ───────── 양치 왕국 지도 (첫 화면) ─────────
+  // 화면 위치(%): 치카 성에서 출발해 오른쪽 위 세균 대왕까지 구불구불
+  const MAP_CASTLE = [11, 70];
+  const MAP_POINTS = [[25, 62], [33, 44], [41, 62], [49, 44], [57, 62], [65, 44], [73, 60], [80, 42], [87, 58], [91, 28]];
+
+  function openMap() {
+    const i = data.monster.index;
+    const start = Math.floor(i / MONSTERS.length) * MONSTERS.length;
+    $('mapRoad').setAttribute('d', 'M ' + [MAP_CASTLE, ...MAP_POINTS].map(p => p.join(' ')).join(' L '));
+    $('mapNodes').innerHTML = MAP_POINTS.map(([x, y], n) => {
+      const k = start + n;
+      const cls = k < i ? 'clear' : k === i ? 'now' : 'lock';
+      const boss = n === MAP_POINTS.length - 1 ? ' boss' : '';
+      const inner = k <= i ? monsterImgHTML(k, '') : '?';
+      const here = k === i ? `<span class="here">지금 여기! ${monsterName(k)}</span>` : '';
+      const gift = k >= i ? '<span class="gift">🎁</span>' : '';
+      return `<button class="map-node ${cls}${boss}" data-k="${k}" style="left:${x}%;top:${y}%">${inner}${here}${gift}<span class="num">${k + 1}</span></button>`;
+    }).join('');
+    $('mapNodes').querySelectorAll('.map-node.now').forEach(b => b.addEventListener('click', () => { sfx.tap(); goHome(); }));
+    // 다른 칸을 누르면 그 스테이지의 학급 보상을 알려 줌
+    $('mapNodes').querySelectorAll('.map-node:not(.now)').forEach(b => b.addEventListener('click', () => {
+      const k = Number(b.dataset.k);
+      sfx.notice();
+      $('noticeFace').innerHTML = '<span class="emoji">' + (k < i ? '🚩' : '🎁') + '</span>';
+      $('noticeText').innerHTML = `STAGE ${k + 1} 보상<br>${rewardOf(k)}` + (k < i ? '<br><small>(받았어요!)</small>' : '');
+      $('notice').classList.add('on');
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(closeNotice, 2500);
+    }));
+    show('map');
+  }
+
+  $('btnMapGo').addEventListener('click', () => { sfx.boing(); goHome(); });
+  $('btnMap').addEventListener('click', openMap);
+
+  // ───────── 선생님 메뉴 ─────────
+  const closeTeacher = () => $('teacherMenu').classList.remove('on');
+  $('btnTeacher').addEventListener('click', () => $('teacherMenu').classList.add('on'));
+  $('btnTeacherClose').addEventListener('click', closeTeacher);
+  $('teacherMenu').addEventListener('click', e => { if (e.target.id === 'teacherMenu') closeTeacher(); });
+  ['btnMap', 'btnReset', 'btnRewardEdit', 'btnKings'].forEach(id => $(id).addEventListener('click', closeTeacher));
+
+  // ───────── 학급 보상 ─────────
+  // 괴물(스테이지)을 물리칠 때마다 반 전체가 받는 보상. 선생님이 바꿀 수 있음
+  const DEFAULT_REWARDS = [
+    '칭찬 도장 1개씩', '좋아하는 자리에 앉기', '자유 그림 시간', '선생님과 가위바위보 대회', '교실 놀이 10분',
+    '선생님이 동화책 읽어 주기', '바깥 놀이 10분', '칭찬 스티커 2개씩', '좋아하는 노래 듣기', '양치 파티! 🎉',
+  ];
+  function rewardOf(index) {
+    const list = Array.isArray(data.rewards) ? data.rewards : DEFAULT_REWARDS;
+    return list[index % MONSTERS.length] || DEFAULT_REWARDS[index % MONSTERS.length];
+  }
+
+  function openRewardEdit(list = (Array.isArray(data.rewards) ? data.rewards : DEFAULT_REWARDS)) {
+    $('rewardList').innerHTML = MONSTERS.map((name, i) =>
+      `<label><b>${i + 1}. ${name}</b><input data-i="${i}" maxlength="30" value="${String(list[i] || '').replace(/"/g, '&quot;')}"></label>`
+    ).join('');
+    $('rewardMenu').classList.add('on');
+  }
+  $('btnRewardEdit').addEventListener('click', () => openRewardEdit());
+  $('btnRewardDefault').addEventListener('click', () => openRewardEdit(DEFAULT_REWARDS));
+  $('btnRewardClose').addEventListener('click', () => $('rewardMenu').classList.remove('on'));
+  $('btnRewardSave').addEventListener('click', () => {
+    data.rewards = [...$('rewardList').querySelectorAll('input')].map((el, i) => el.value.trim() || DEFAULT_REWARDS[i]);
+    save();
+    $('rewardMenu').classList.remove('on');
+    sfx.check();
+  });
+
+  // 보상 상자: 흔들흔들 → 열림 → 보상 글자. 누르면 닫히고 새 괴물 등장
+  let rewardTimers = [];
+  function showRewardBox(index) {
+    rewardTimers.forEach(clearTimeout);
+    $('chestStage').textContent = `STAGE ${index + 1} 클리어!`;
+    $('chestIcon').textContent = '🎁';
+    $('chestIcon').className = 'chest emoji shake';
+    $('chestText').className = 'chest-text';
+    $('chestText').textContent = '🎁 ' + rewardOf(index);
+    $('rewardBox').classList.add('on');
+    sfx.appear();
+    rewardTimers = [
+      setTimeout(() => { $('chestIcon').textContent = '🎉'; $('chestIcon').className = 'chest emoji open'; $('chestText').className = 'chest-text on'; sfx.win(); }, 1100),
+      setTimeout(closeRewardBox, 9000),
+    ];
+  }
+  function closeRewardBox() {
+    if (!$('rewardBox').classList.contains('on')) return;
+    rewardTimers.forEach(clearTimeout);
+    $('rewardBox').classList.remove('on');
+    setTimeout(showNewMonster, 300);
+  }
+  $('rewardBox').addEventListener('click', () => { if ($('chestText').classList.contains('on')) closeRewardBox(); });
+
+  // ───────── 배지 (누적 별) ─────────
+  const BADGES = [
+    { at: 10, name: '새싹 배지', img: 'images/badge-1.webp', emoji: '🌱' },
+    { at: 30, name: '반짝 배지', img: 'images/badge-2.webp', emoji: '✨' },
+    { at: 60, name: '무지개 배지', img: 'images/badge-3.webp', emoji: '🌈' },
+    { at: 100, name: '별빛 배지', img: 'images/badge-4.webp', emoji: '⭐' },
+    { at: 150, name: '보석 배지', img: 'images/badge-5.webp', emoji: '💎' },
+    { at: 220, name: '왕관 배지', img: 'images/badge-6.webp', emoji: '👑' },
+    { at: 300, name: '은하수 배지', img: 'images/badge-7.webp', emoji: '🌌' },
+    { at: 400, name: '황금 이빨 배지', img: 'images/badge-8.webp', emoji: '🏆' },
+  ];
+  function starsOf(no, from = '', to = '9999') {
+    return Object.entries(data.records).reduce((n, [key, day]) =>
+      n + (key >= from && key <= to && day[no] ? (day[no].stars || 0) : 0), 0);
+  }
+  function badgeImgHTML(b) {
+    return `<img src="${b.img}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '${b.emoji}'}))">`;
+  }
+
+  // ───────── 내 기록장 ─────────
+  let recTimer = null;
+  function openRecord(s, doneToday) {
+    const exp = heroExp(s.no);
+    const lv = levelOf(exp);
+    // 이번 레벨에서 모은 경험치 / 필요한 경험치
+    let rest = exp, need = 10;
+    while (rest >= need) { rest -= need; need += 5; }
+    const total = starsOf(s.no);
+
+    $('recFace').innerHTML = faceHTML(s, 18);
+    $('recName').textContent = `${s.no}번 ${s.name}`;
+    $('recLv').textContent = 'Lv.' + lv;
+    $('recExp').style.width = (rest / need * 100) + '%';
+    $('recExpText').textContent = `다음 레벨까지 ${need - rest}`;
+    $('recStars').textContent = total;
+    $('recBanner').hidden = !doneToday;
+
+    // 달력: 이번 주 포함 4주 (월~금)
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 21);
+    let cal = ['월', '화', '수', '목', '금'].map(d => `<div class="dow">${d}</div>`).join('');
+    for (let w = 0; w < 4; w++) for (let d = 0; d < 5; d++) {
+      const day = new Date(monday); day.setDate(monday.getDate() + w * 7 + d);
+      const key = todayKey(day);
+      const r = data.records[key] && data.records[key][s.no];
+      const cls = (r ? ' done' : '') + (day.getTime() === today.getTime() ? ' today' : '') + (day > today ? ' future' : '');
+      const mark = r ? (r.stars ? '⭐'.repeat(r.stars) : '✓') : '';
+      cal += `<div class="day${cls}"><span>${day.getMonth() + 1}/${day.getDate()}</span><b>${mark}</b></div>`;
+    }
+    $('recCal').innerHTML = cal;
+
+    $('recBadges').innerHTML = BADGES.map(b =>
+      `<div class="badge-slot ${total >= b.at ? 'got' : 'lock'}">${badgeImgHTML(b)}<span>${total >= b.at ? b.name : '⭐' + b.at}</span></div>`
+    ).join('');
+    const next = BADGES.find(b => total < b.at);
+    $('recNextBadge').textContent = next ? `별 ${next.at - total}개 더 모으면 ${next.name}!` : '배지를 모두 모았어요! 🏆';
+
+    show('record');
+    clearTimeout(recTimer);
+    recTimer = setTimeout(() => { if (currentScreen === 'record') goHome(); }, 20000);   // 그냥 두면 20초 뒤 처음으로
+  }
+  $('btnRecHome').addEventListener('click', () => { clearTimeout(recTimer); sfx.tap(); goHome(); });
+
+  // ───────── 주간 양치왕 상장 ─────────
+  // 순위가 아니라 기준: 한 주(월~금) 동안 별을 KING_STARS개 이상 모은 친구 모두
+  const KING_STARS = 12;
+  let kingsWeek = 0;   // 0 = 이번 주, -1 = 지난주
+  function weekRange(offset) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7) + offset * 7);
+    const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+    return { mon, fri, from: todayKey(mon), to: todayKey(fri) };
+  }
+  function kingsOf(offset) {
+    const { from, to } = weekRange(offset);
+    return data.students.map(s => ({ s, stars: starsOf(s.no, from, to) })).filter(k => k.stars >= KING_STARS);
+  }
+  function renderKings() {
+    const { mon, fri } = weekRange(kingsWeek);
+    const kings = kingsOf(kingsWeek);
+    $('kingsInfo').textContent =
+      `${mon.getMonth() + 1}/${mon.getDate()}(월) ~ ${fri.getMonth() + 1}/${fri.getDate()}(금) · 별 ${KING_STARS}개 이상 모은 친구 ${kings.length}명`;
+    $('kingsList').innerHTML = kings.length
+      ? kings.map(k => `<div class="king">${faceHTML(k.s, 4)} ${k.s.no}번 ${k.s.name} ⭐${k.stars}</div>`).join('')
+      : '<p>아직 없어요</p>';
+    $('btnKingsThis').classList.toggle('primary', kingsWeek === 0);
+    $('btnKingsLast').classList.toggle('primary', kingsWeek === -1);
+  }
+  $('btnKings').addEventListener('click', () => { kingsWeek = new Date().getDay() === 1 ? -1 : 0; renderKings(); $('kingsMenu').classList.add('on'); });
+  $('btnKingsThis').addEventListener('click', () => { kingsWeek = 0; renderKings(); });
+  $('btnKingsLast').addEventListener('click', () => { kingsWeek = -1; renderKings(); });
+  $('btnKingsClose').addEventListener('click', () => $('kingsMenu').classList.remove('on'));
+  $('btnKingsPrint').addEventListener('click', () => {
+    const kings = kingsOf(kingsWeek);
+    if (!kings.length) { alert('상장을 받을 친구가 아직 없어요.'); return; }
+    const { mon, fri } = weekRange(kingsWeek);
+    const t = new Date();
+    $('certs').innerHTML = kings.map(k => `
+      <div class="cert">
+        <h1>✨ 반짝 양치왕 ✨</h1>
+        <div class="c-who">${faceHTML(k.s, 12)}<span>${k.s.no}번 ${k.s.name} 히어로<br>이름: ____________</span></div>
+        <div class="c-text">위 어린이는 ${mon.getMonth() + 1}월 ${mon.getDate()}일부터 ${fri.getMonth() + 1}월 ${fri.getDate()}일까지<br>
+          점심 양치를 꼼꼼히 해서 별 ${k.stars}개를 모았으므로 이 상장을 줍니다.</div>
+        <div class="c-date">${t.getFullYear()}년 ${t.getMonth() + 1}월 ${t.getDate()}일 · 치카 동물 히어로즈</div>
+      </div>`).join('');
+    document.body.classList.add('print-certs');
+    window.print();
+    document.body.classList.remove('print-certs');
+  });
+
+  // ───────── 양치 영상 ─────────
+  // videos 폴더에 양치영상1.mp4 ~ 양치영상5.mp4 를 넣으면 "양치 방법" 화면에 버튼이 생김 (인터넷 필요 없음)
+  const VIDEOS = [1, 2, 3, 4, 5].map(n => `videos/양치영상${n}.mp4`);
+  const foundVideos = [];
+  VIDEOS.forEach((src, i) => {
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => { foundVideos[i] = src; $('btnVideo').hidden = false; };
+    v.src = src;
+  });
+  function playVideo(src) {
+    $('videoPlayer').src = src;
+    $('videoPlayer').play().catch(() => {});
+    [...$('videoList').children].forEach(b => b.classList.toggle('primary', b.dataset.src === src));
+  }
+  $('btnVideo').addEventListener('click', () => {
+    const list = foundVideos.filter(Boolean);
+    $('videoList').innerHTML = list.length > 1
+      ? list.map((src, i) => `<button class="btn" data-src="${src}">영상 ${i + 1}</button>`).join('') : '';
+    $('videoList').querySelectorAll('button').forEach(b => b.addEventListener('click', () => playVideo(b.dataset.src)));
+    $('videoBox').classList.add('on');
+    playVideo(list[0]);
+  });
+  $('btnVideoClose').addEventListener('click', () => { $('videoPlayer').pause(); $('videoBox').classList.remove('on'); });
+
+  // ───────── 시작 ─────────
+  // 처음 켜면 왕국 지도부터
+  if (data.students.length === STUDENT_COUNT) openMap();
+  else openSetup();
+})();
+</script>
+</body>
+</html>
