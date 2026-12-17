@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>치카 동물 히어로즈</title>
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <!-- 글꼴: 프리텐다드 (인터넷 없이도 보이도록 파일 안에 담아 둠) -->
 <link rel="stylesheet" href="fonts/pretendard.css">
 <!--
@@ -249,6 +252,7 @@
   .icon-btn { box-shadow: var(--shadow); }
   .clock.class-timer .clock-time { color: #8FE3FF; }
   .clock-ico { height: 4.4vh; vertical-align: middle; margin: -1vh 0; }
+  .btn-ico { height: 4.6vh; width: 4.6vh; object-fit: contain; display: block; }
   .clock.class-timer.hurry .clock-time { color: #FF8A7A; }
   .clock.class-timer.over .clock-time { color: #FFD84D; }
   .timer-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vh; width: 100%; }
@@ -834,7 +838,7 @@
       </div>
       <!-- 선생님용 (아이 손이 닿지 않는 높이) -->
       <div class="teacher-tools">
-        <button id="btnTimer" class="icon-btn" title="반 타이머">⏱</button>
+        <button id="btnTimer" class="icon-btn" title="반 타이머"><img class="btn-ico" src="images/timer.png" alt="⏱" onerror="this.replaceWith('⏱')"></button>
         <button id="btnTeacher" class="tool-btn" title="선생님 메뉴">⚙ 선생님</button>
         <button class="icon-btn" id="btnFull" title="전체 화면">⛶</button>
       </div>
@@ -1811,7 +1815,7 @@
       clock.classList.add('class-timer');
       clock.classList.toggle('hurry', tl > 0 && tl <= 30);
       clock.classList.toggle('over', tl <= 0);
-      $('clockLabel').textContent = '⏱ 반 타이머';   // 타이머 그림에는 "02:00"이 그려져 있어 헷갈리므로 이모지로
+      $('clockLabel').innerHTML = '<img class="clock-ico" src="images/timer.png" alt="" onerror="this.remove()"> 반 타이머';
       $('clockTime').innerHTML = tl > 0 ? fmtLeft(tl) : '시간 끝!';
       return;
     }
