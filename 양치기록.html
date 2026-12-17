@@ -318,6 +318,7 @@
   }
   .guide-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2vh; }
   .guide-title { font-size: 7vh; color: #fff; }
+  .video-btn.force-hide { display: none !important; }
   .guide-dots { display: flex; gap: 1.2vh; }
   .guide-dots span { width: 2.4vh; height: 2.4vh; border-radius: 50%; background: rgba(255,255,255,0.8); border: 0.3vh solid #C9D6E6; }
   .guide-dots span.on { background: #FFC531; border-color: #3D3A4B; transform: scale(1.25); }
@@ -388,15 +389,18 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .map-node.now .here { font-size: 3.4vh; padding: 0.8vh 2vh; border: 0.4vh solid #FFD84D; }
-  .map-castle, .map-head, .map-go, .map-guide { z-index: 3; }
+  .map-castle, .map-head, .map-go, .map-left { z-index: 3; }
+  .map-left { position: absolute; left: 3vh; bottom: 3vh; display: flex; flex-direction: column; align-items: flex-start; gap: 2.4vh; }
   /* 양치 방법 보기: 지도 왼쪽 아래 (아이 손이 닿는 높이) */
   .map-guide {
-    position: absolute; left: 3vh; bottom: 3vh; display: flex; align-items: center; gap: 1vh;
+    display: flex; align-items: center; gap: 1vh;
     padding: 1vh 3.4vh 1vh 1.6vh; border-radius: 999px; background: #fff; border: 0.7vh solid #A9DBFF;
     box-shadow: 0 1vh 0 #6FB7EC, 0 2vh 2.4vh rgba(30,90,160,0.25);
     font-size: 4.4vh; font-weight: 900; color: #2F7FC8;
   }
   .map-guide img { height: 9vh; margin: -1.4vh 0; }
+  .map-guide.cavity { border-color: #FFC2D6; color: #D0457A; box-shadow: 0 1vh 0 #F08AAE, 0 2vh 2.4vh rgba(160,30,90,0.2); }
+  .map-guide.cavity:active { box-shadow: 0 0.2vh 0 #F08AAE; }
   .map-guide:active { transform: translateY(0.8vh); box-shadow: 0 0.2vh 0 #6FB7EC; }
   .credit {
     position: fixed; right: 1.2vh; bottom: 0.4vh; z-index: 50; pointer-events: none;
@@ -559,12 +563,9 @@
   .hint { display: flex; align-items: center; gap: 1.6vh; }
   .hint .hand { height: 17vh; margin: -3vh -2vh -3vh -3vh; filter: drop-shadow(0 0.6vh 0.6vh rgba(61,58,75,0.15)); }
   .hint .emoji { font-size: 8vh; }
-  .hint-text {   /* 하얀 테두리가 있는 굵은 글씨 */
-    font-size: 6.4vh; font-weight: 900; letter-spacing: -0.04em; color: #3D3A4B;
-    -webkit-text-stroke: 0; paint-order: stroke fill;
-    text-shadow: 0 0.5vh 0 #fff, 0 -0.5vh 0 #fff, 0.5vh 0 0 #fff, -0.5vh 0 0 #fff,
-      0.35vh 0.35vh 0 #fff, -0.35vh 0.35vh 0 #fff, 0.35vh -0.35vh 0 #fff, -0.35vh -0.35vh 0 #fff,
-      0 1.2vh 1.6vh rgba(61,58,75,0.18);
+  .hint-text {   /* 크고 깔끔한 글씨 */
+    font-size: 9vh; font-weight: 900; letter-spacing: -0.05em; color: #3D3A4B; white-space: nowrap;
+    text-shadow: 0 0.6vh 0 rgba(255,255,255,0.9);
   }
 
   /* 가운데: 점검 그림 3개 (점토 느낌 카드) */
@@ -789,34 +790,37 @@
   /* ───────── 선생님 사용 방법 ───────── */
   .help-q { font-weight: 900; color: #2F7FC8; }
   #btnHelp { font-size: 3.4vh; }
+  .help-anchor { position: relative; }
+  .help-dot {
+    position: absolute; top: -1vh; right: -1vh; z-index: 20; width: 4.4vh; height: 4.4vh; border-radius: 50%;
+    display: grid; place-items: center; font-size: 3vh; font-weight: 900; line-height: 1; color: #3D3A4B; font-style: normal;
+    background: linear-gradient(180deg, #FFE98A, #FFC531); border: 0.4vh solid #3D3A4B; box-shadow: 0 0.5vh 0 #3D3A4B;
+    animation: dotIn 0.35s ease-out 1; cursor: pointer;
+  }
+  .help-dot.small { width: 2.8vh; height: 2.8vh; font-size: 2vh; top: -1.6vh; right: -1.6vh; border-width: 0.3vh; box-shadow: 0 0.3vh 0 #3D3A4B; }
+  @keyframes dotIn { from { transform: scale(0); } to { transform: scale(1); } }
+  .help-target { outline: 0.6vh solid #FFC531; outline-offset: 0.6vh; border-radius: 2vh; }
+  .help-bar {
+    position: fixed; left: 50%; bottom: 1.6vh; transform: translateX(-50%); z-index: 160; display: flex; align-items: center; gap: 2vh;
+    padding: 1vh 1.2vh 1vh 2.6vh; border-radius: 999px; background: #3D3A4B; color: #fff; font-size: 2.4vh; font-weight: 800; white-space: nowrap;
+    box-shadow: 0 1vh 2vh rgba(0,0,0,0.25);
+  }
+  .help-bar[hidden], .help-tip[hidden] { display: none; }
+  .help-bar button { background: #fff; color: #3D3A4B; border-radius: 999px; padding: 0.6vh 2vh; font-size: 2.2vh; font-weight: 900; }
+  .help-tip {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 160; width: min(70vw, 110vh);
+    padding: 2.4vh 3.4vh; border-radius: 3vh; background: #fff; border: 0.5vh solid #FFC531;
+    box-shadow: 0 1.4vh 3vh rgba(61,58,75,0.3); font-size: 2.8vh; font-weight: 700; line-height: 1.45; color: #3D3A4B;
+  }
+  .help-tip.low { bottom: 10vh; }
+  .help-tip.high { top: 3vh; }
+  .help-tip b { display: block; font-size: 3.4vh; font-weight: 900; margin-bottom: 0.6vh; color: #2F7FC8; }
   .map-help {
     position: absolute; right: 3vh; top: 3vh; z-index: 3; display: flex; align-items: center; gap: 1vh;
     padding: 0.8vh 2.6vh 0.8vh 0.9vh; border-radius: 999px; background: rgba(255,255,255,0.92);
     box-shadow: 0 0.6vh 0 rgba(30,90,160,0.35); font-size: 3.6vh;
   }
   .map-help span { font-size: 2.6vh; font-weight: 800; color: #3D3A4B; }
-  .help-card {
-    width: 94vw; height: 92vh; background: var(--card); border-radius: 3vh; box-shadow: var(--shadow);
-    padding: 3vh 4vh; display: flex; flex-direction: column; gap: 2vh; color: #3D3A4B;
-  }
-  .help-head { display: flex; align-items: center; justify-content: space-between; }
-  .help-head h2 { font-size: 4.4vh; font-weight: 900; }
-  .help-head .btn { width: auto; font-size: 2.6vh; padding: 1.2vh 3vh; }
-  .help-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2vh; }
-  .help-grid section { background: #fff; border-radius: 2.4vh; padding: 2.4vh 3vh; min-height: 0; overflow: auto; }
-  .help-grid h3 { display: flex; align-items: center; gap: 1.2vh; font-size: 3vh; font-weight: 900; margin-bottom: 1.4vh; }
-  .help-grid h3 b {
-    width: 4.2vh; height: 4.2vh; border-radius: 50%; display: grid; place-items: center; flex: none;
-    background: linear-gradient(180deg, #FFE98A, #FFC531); font-size: 2.6vh;
-  }
-  .help-grid ol, .help-grid ul { padding-left: 2.6vh; display: flex; flex-direction: column; gap: 1vh; font-size: 2.3vh; font-weight: 600; line-height: 1.45; }
-  .help-grid li b { font-weight: 900; }
-  .help-grid em { font-style: normal; font-weight: 900; color: #2A8A50; background: #E5F6EC; padding: 0 0.8vh; border-radius: 0.8vh; }
-  .help-grid ul.help-icons { list-style: none; padding-left: 0; gap: 0.4vh; }
-  .help-icons li { display: flex; align-items: center; gap: 1.4vh; }
-  .help-icons img, .help-full { width: 3.8vh; height: 3.8vh; object-fit: contain; flex: none; display: grid; place-items: center; font-size: 3vh; color: var(--sub); }
-  .help-warn { background: #FFF6E5 !important; }
-  .help-warn h3 b { background: linear-gradient(180deg, #FFB199, #FF7A59); color: #fff; }
 
   /* ───────── 내 기록장 ───────── */
   #record {
@@ -985,7 +989,6 @@
       <div class="emoji face" id="checkFace"></div>
     </div>
     <div class="hint">
-      <img class="hand" src="images/hand.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'emoji', textContent: '👉'}))">
       <span class="hint-text">내가 한 것을 눌러요</span>
     </div>
   </div>
@@ -1051,7 +1054,10 @@
     <div id="mapNodes"></div>
   </div>
   <button class="map-help help-q" id="btnMapHelp" title="선생님 사용 방법">?<span>사용 방법</span></button>
-  <button class="map-guide" id="btnMapGuide"><img src="images/logo.webp" alt="" onerror="this.remove()">양치 방법</button>
+  <div class="map-left">
+    <button class="map-guide cavity" id="btnCavity"><img src="images/monster-01.webp" alt="" onerror="this.remove()">충치 이야기</button>
+    <button class="map-guide" id="btnMapGuide"><img src="images/logo.webp" alt="" onerror="this.remove()">양치 방법</button>
+  </div>
   <button class="map-go game-text" id="btnMapGo">출발! ▶</button>
 </section>
 
@@ -1161,55 +1167,9 @@
 </div>
 
 
-<!-- 선생님용 사용 방법 -->
-<div id="helpBox" class="overlay">
-  <div class="help-card">
-    <div class="help-head">
-      <h2>선생님 사용 방법</h2>
-      <button class="btn" id="btnHelpClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
-    </div>
-    <div class="help-grid">
-      <section>
-        <h3><b>1</b>매일 이렇게 써요</h3>
-        <ol>
-          <li><b>처음 한 번</b>: 왕국 지도에서 <em>동물 친구 고르기</em> → 우리 반 학생 수를 정하고 → 칸을 눌러 동물을 바꾼 뒤 <em>이대로 시작</em></li>
-          <li>점심 양치를 마친 아이가 <b>자기 번호 카드</b>를 눌러요</li>
-          <li>한 것(2분 동안 · 어금니 안쪽 · 혀)을 고르고 <em>완료!</em></li>
-          <li>고른 개수만큼 <b>별</b>이 생겨서 반 전체가 함께 <b>세균 괴물을 공격</b>해요</li>
-        </ol>
-      </section>
-      <section>
-        <h3><b>2</b>위쪽 버튼 (선생님용)</h3>
-        <ul class="help-icons">
-          <li><img src="images/timer.png" alt="">타이머 — 정한 시간을 화면에 띄워요</li>
-          <li><img src="images/icon-map.png" alt="">왕국 지도 — 지금까지 물리친 괴물</li>
-          <li><img src="images/icon-gift.png" alt="">학급 보상 — 괴물마다 받을 보상 정하기</li>
-          <li><img src="images/icon-king.png" alt="">이번 주 양치왕 — 별을 많이 모은 친구들</li>
-          <li><img src="images/icon-reset.png" alt="">초기화 — 오늘 기록 지우기 · 처음부터 다시</li>
-          <li><span class="help-full">⛶</span>전체 화면으로 크게 보기</li>
-        </ul>
-      </section>
-      <section>
-        <h3><b>3</b>보상 · 배지 · 기록장</h3>
-        <ul>
-          <li>괴물을 물리치면 <b>선물 상자</b>가 열리며 학급 보상이 나와요</li>
-          <li>별이 쌓이면 아이마다 <b>배지</b>를 받아요 (별 10개, 30개, 60개 …)</li>
-          <li>오늘 이미 한 아이가 카드를 다시 누르면 <b>내 기록장</b>이 열려요</li>
-          <li>왕국 지도의 <em>양치 방법</em>에서 바르게 닦는 법을 함께 볼 수 있어요</li>
-        </ul>
-      </section>
-      <section class="help-warn">
-        <h3><b>!</b>기록은 이 기기에만 저장돼요</h3>
-        <ul>
-          <li>기록은 <b>지금 쓰는 컴퓨터 · 지금 쓰는 브라우저</b>에만 저장돼요 (인터넷에 올라가지 않아요)</li>
-          <li>다른 컴퓨터나 다른 선생님과는 <b>공유되지 않아요</b></li>
-          <li>브라우저의 <b>인터넷 사용 기록(쿠키 · 사이트 데이터)을 지우면</b> 기록이 사라질 수 있어요</li>
-          <li>매일 <b>같은 기기, 같은 브라우저</b>로 열어 주세요</li>
-        </ul>
-      </section>
-    </div>
-  </div>
-</div>
+<!-- 선생님 사용 방법: 물음표 풍선 -->
+<div id="helpBar" class="help-bar no-print" hidden><span></span><button type="button">닫기 ✕</button></div>
+<div id="helpTip" class="help-tip no-print" hidden></div>
 
 <!-- 양치 영상 -->
 <div id="videoBox" class="overlay">
@@ -2164,16 +2124,30 @@
     { text: '혀도 살살<br>닦아요', sub: '세균이 숨어 있어요', alt: 'images/check-tongue.webp', emoji: '👅' },
     { text: '2분 동안 닦고<br>물로 헹궈요', sub: '퉤퉤! 깨끗하게', alt: 'images/timer.png', emoji: '🚰' },
   ];
+  // 충치 이야기 (cavity-N.webp 그림이 생기면 자동으로 그 그림을 씀)
+  const CAVITY = [
+    { text: '단 것을 먹고 안 닦으면<br>세균이 모여요', sub: '이에 붙은 음식을 세균이 냠냠 먹어요', alt: 'images/monster-01.webp', emoji: '🦠' },
+    { text: '충치 1단계<br>이가 하얗게 변해요', sub: '아직 안 아파요. 지금 잘 닦으면 막을 수 있어요', emoji: '🦷' },
+    { text: '충치 2단계<br>까만 점이 생겨요', sub: '찬물을 마시면 이가 시려요', emoji: '⚫' },
+    { text: '충치 3단계<br>구멍이 깊어져요', sub: '단 것을 먹으면 이가 아파요', emoji: '😣' },
+    { text: '충치 4단계<br>이 속까지 아파요', sub: '너무 아파서 치과에서 치료해야 해요', emoji: '😭' },
+    { text: '매일 꼼꼼히 닦으면<br>충치 세균이 못 와요!', sub: '우리는 치카치카 히어로!', alt: 'images/logo.webp', emoji: '💪' },
+  ];
+  let guideSet = GUIDE;   // 지금 보여 주는 것: 양치 방법(GUIDE) 또는 충치 이야기(CAVITY)
   let guideStep = 0;
 
-  function openGuide() {
+  function openGuide(set = GUIDE) {
+    guideSet = set;
     guideStep = 0;
+    const cav = set === CAVITY;
+    document.querySelector('#guide .guide-title').textContent = cav ? '🦠 충치 이야기' : '🪥 양치 방법';
+    $('btnVideo').classList.toggle('force-hide', cav);
     renderGuide();
     show('guide');
   }
 
   function renderGuide() {
-    const g = GUIDE[guideStep];
+    const g = guideSet[guideStep];
     const n = guideStep + 1;
     $('guideNo').textContent = n;
     $('guideText').innerHTML = `${g.text}<small>${g.sub}</small>`;
@@ -2182,20 +2156,22 @@
     const onerr = g.alt
       ? `if (this.dataset.f) { ${emojiFallback} } else { this.dataset.f = 1; this.src = '${g.alt}'; }`
       : emojiFallback;
-    $('guidePic').innerHTML = `<img src="images/guide-${n}.webp" alt="" onerror="${onerr.replace(/"/g, '&quot;')}">`;
-    $('guideDots').innerHTML = GUIDE.map((_, i) => `<span class="${i === guideStep ? 'on' : ''}"></span>`).join('');
+    const pic = guideSet === CAVITY ? 'cavity' : 'guide';
+    $('guidePic').innerHTML = `<img src="images/${pic}-${n}.webp" alt="" onerror="${onerr.replace(/"/g, '&quot;')}">`;
+    $('guideDots').innerHTML = guideSet.map((_, i) => `<span class="${i === guideStep ? 'on' : ''}"></span>`).join('');
     $('btnGuidePrev').disabled = guideStep === 0;
-    $('btnGuideNext').innerHTML = guideStep === GUIDE.length - 1 ? '다 봤어요 ✓' : '다음 ▶';
+    $('btnGuideNext').innerHTML = guideStep === guideSet.length - 1 ? '다 봤어요 ✓' : '다음 ▶';
   }
 
   $('btnGuidePrev').addEventListener('click', () => { if (guideStep > 0) { guideStep--; sfx.tap(); renderGuide(); } });
   $('btnGuideNext').addEventListener('click', () => {
     sfx.tap();
-    if (guideStep < GUIDE.length - 1) { guideStep++; renderGuide(); }
+    if (guideStep < guideSet.length - 1) { guideStep++; renderGuide(); }
     else openMap();
   });
   $('btnGuideHome').addEventListener('click', () => { sfx.tap(); openMap(); });
-  $('btnMapGuide').addEventListener('click', () => { sfx.tap(); openGuide(); });
+  $('btnMapGuide').addEventListener('click', () => { sfx.tap(); openGuide(GUIDE); });
+  $('btnCavity').addEventListener('click', () => { sfx.tap(); openGuide(CAVITY); });
 
   // ───────── 양치 왕국 지도 (첫 화면) ─────────
   // 화면 위치(%): 치카 성에서 출발해 오른쪽 위 세균 대왕까지 구불구불
@@ -2391,12 +2367,91 @@
   $('btnKingsClose').addEventListener('click', () => $('kingsMenu').classList.remove('on'));
 
   // ───────── 선생님 사용 방법 ─────────
-  const openHelp = () => $('helpBox').classList.add('on');
-  const closeHelp = () => $('helpBox').classList.remove('on');
-  $('btnHelp').addEventListener('click', openHelp);
-  $('btnMapHelp').addEventListener('click', openHelp);
-  $('btnHelpClose').addEventListener('click', closeHelp);
-  $('helpBox').addEventListener('click', e => { if (e.target.id === 'helpBox') closeHelp(); });
+
+  // ───────── 선생님 사용 방법: 물음표 풍선 ─────────
+  // ? 를 누르면 화면 곳곳에 노란 물음표가 생기고, 물음표를 누르면 짧은 설명이 나옴. 다른 곳을 누르면 끝.
+  const HELP_TIPS = {
+    map: {
+      bar: '노란 물음표를 눌러 보세요',
+      tips: [
+        ['#btnMapGo', '출발!', '아이들이 양치를 기록하는 화면으로 가요. 처음에는 학생 수와 동물 친구를 정해요.'],
+        ['.map-node.now', '지금 싸우는 세균 괴물', '반 친구들이 모은 별로 이 괴물을 공격해요. 선물 상자는 물리치면 받는 학급 보상이에요.'],
+        ['#btnCavity', '충치 이야기', '양치를 안 하면 충치가 어떻게 생기는지 함께 봐요.'],
+        ['#btnMapGuide', '양치 방법', '바르게 닦는 방법을 한 장씩 함께 봐요.'],
+      ],
+    },
+    home: {
+      bar: '노란 물음표를 눌러 보세요 · 기록은 이 컴퓨터(브라우저)에만 저장돼요',
+      tips: [
+        ['#grid > button', '번호 카드', '점심 양치를 마친 아이가 자기 카드를 누르고, 한 것을 골라요. 고른 개수만큼 별을 받아요.'],
+        ['.monster-card', '세균 괴물', '반 전체가 모은 별만큼 괴물의 힘이 줄어요. 다 물리치면 학급 보상!'],
+        ['#btnTimer', '타이머', '정한 시간을 화면에 크게 띄워요.'],
+        ['#btnMap', '왕국 지도', '물리친 괴물과 앞으로 받을 보상을 봐요.'],
+        ['#btnRewardEdit', '학급 보상', '괴물마다 받을 보상을 정해요.'],
+        ['#btnKings', '이번 주 양치왕', '이번 주에 별을 많이 모은 친구들을 봐요.'],
+        ['#btnReset', '초기화', '오늘 기록만 지우거나, 처음부터 다시 시작해요.'],
+        ['#btnFull', '전체 화면', '화면을 꽉 채워 크게 봐요.'],
+      ],
+    },
+  };
+  let helpOn = false;
+
+  function helpStart() {
+    const set = HELP_TIPS[currentScreen];
+    if (!set) return;
+    helpEnd();
+    const screen = $(currentScreen);
+    set.tips.forEach(([sel, title, text]) => {
+      const el = screen.querySelector(sel);
+      if (!el || !el.offsetParent) return;
+      if (getComputedStyle(el).position === 'static') el.classList.add('help-anchor');
+      const dot = document.createElement('i');
+      dot.className = 'help-dot' + (el.offsetHeight < innerHeight * 0.08 ? ' small' : '');
+      dot.textContent = '?';
+      dot.dataset.title = title;
+      dot.dataset.text = text;
+      el.appendChild(dot);
+    });
+    $('helpBar').querySelector('span').textContent = set.bar;
+    $('helpBar').hidden = false;
+    helpOn = true;
+    sfx.tap();
+  }
+
+  function helpEnd() {
+    document.querySelectorAll('.help-dot').forEach(d => d.remove());
+    document.querySelectorAll('.help-anchor, .help-target').forEach(el => el.classList.remove('help-anchor', 'help-target'));
+    $('helpBar').hidden = true;
+    $('helpTip').hidden = true;
+    helpOn = false;
+  }
+
+  function helpShow(dot) {
+    const el = dot.parentElement;
+    document.querySelectorAll('.help-target').forEach(x => x.classList.remove('help-target'));
+    el.classList.add('help-target');
+    // 설명 상자는 가리키는 곳과 겹치지 않게 (아래쪽 버튼이면 위에, 위쪽 버튼이면 아래에)
+    let y = el.offsetHeight / 2;
+    for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+    const tip = $('helpTip');
+    tip.className = 'help-tip no-print ' + (y > document.body.offsetHeight / 2 ? 'high' : 'low');
+    tip.innerHTML = `<b>${dot.dataset.title}</b>${dot.dataset.text}`;
+    tip.hidden = false;
+    sfx.tap();
+  }
+
+  // 물음표 모드일 때는 다른 버튼이 눌리지 않게 막음
+  document.addEventListener('click', e => {
+    if (!helpOn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const dot = e.target.closest('.help-dot');
+    if (dot) helpShow(dot);
+    else if (e.target.closest('#helpTip')) $('helpTip').hidden = true;
+    else helpEnd();
+  }, true);
+  $('btnHelp').addEventListener('click', helpStart);
+  $('btnMapHelp').addEventListener('click', helpStart);
 
   // ───────── 양치 영상 ─────────
   // videos 폴더에 양치영상1.mp4 ~ 양치영상5.mp4 를 넣으면 "양치 방법" 화면에 버튼이 생김 (인터넷 필요 없음)
