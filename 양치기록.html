@@ -1318,7 +1318,7 @@
   const COUNTDOWN_MINUTES = 60;   // 마감 몇 분 전부터 남은 시간을 셀지
   const HURRY_MINUTES = 5;        // 이때부터 숫자가 빨간색
 
-  const FIRST_MONSTER_HP = 300;   // 괴물 체력 (23명이 하루 별 2.5개쯤 → 약 5일)
+  const FIRST_MONSTER_HP = 50;    // 괴물 체력 (23명 기준. 하루 별 2.5개쯤이면 하루 안에 물리침)
   const MONSTER_HP_STEP = 0;      // 다음 괴물마다 늘어나는 체력 (0 = 모두 같음)
   const MONSTERS = [
     '충치균', '입냄새균', '끈적 플라그', '사탕 좋아 세균', '잇몸 간질이',
@@ -1326,9 +1326,9 @@
   ];
 
   // index: 몇 번째 괴물인지, base: 이 괴물이 나타났을 때까지 쌓인 전체 공격력(별 합계)
-  // 체력은 학생 수에 맞춰 늘고 줄어듦 (23명 = 300, 반 인원이 적으면 더 약한 괴물)
+  // 체력은 학생 수에 맞춰 늘고 줄어듦 (23명 = 50, 반 인원이 적으면 더 약한 괴물, 5 단위)
   function newMonsterState(index, base, students = STUDENT_COUNT) {
-    const hp = Math.max(60, Math.round(FIRST_MONSTER_HP * (students || STUDENT_COUNT) / STUDENT_COUNT / 10) * 10);
+    const hp = Math.max(10, Math.round(FIRST_MONSTER_HP * (students || STUDENT_COUNT) / STUDENT_COUNT / 5) * 5);
     return { index, base, unit: 'stars', maxHp: hp + MONSTER_HP_STEP * index };
   }
 
