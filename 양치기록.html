@@ -785,6 +785,7 @@
     </p>
     <div id="setupGrid" class="setup-grid"></div>
     <div class="setup-actions no-print">
+      <button class="btn" id="btnSetupBack">◀ 왕국으로</button>
       <button class="btn" id="btnShuffle">🎲 다시 섞기</button>
       <button class="btn" id="btnPrint">🖨️ 인쇄</button>
       <button class="btn primary" id="btnStart">✅ 이대로 시작</button>
@@ -1372,6 +1373,7 @@
   }
 
   $('btnShuffle').addEventListener('click', () => { sfx.tap(); openSetup(); });
+  $('btnSetupBack').addEventListener('click', () => { sfx.tap(); openMap(); });
   $('btnPrint').addEventListener('click', () => window.print());
   $('btnStart').addEventListener('click', () => {
     if (!confirm('이대로 시작할까요? 시작하면 동물이 1년 동안 바뀌지 않아요.')) return;
@@ -1763,7 +1765,7 @@
     data = emptyData();
     save();
     closeReset();
-    openSetup();
+    openMap();
   });
 
   // ───────── 기타 ─────────
@@ -1929,7 +1931,7 @@
       const gift = k >= i ? '<span class="gift">🎁</span>' : '';
       return `<button class="map-node ${cls}${boss}" data-k="${k}" style="left:${x}%;top:${y}%">${inner}${here}${gift}<span class="num">${k + 1}</span></button>`;
     }).join('');
-    $('mapNodes').querySelectorAll('.map-node.now').forEach(b => b.addEventListener('click', () => { sfx.tap(); goHome(); }));
+    $('mapNodes').querySelectorAll('.map-node.now').forEach(b => b.addEventListener('click', () => { sfx.tap(); startPlay(); }));
     // 다른 칸을 누르면 그 스테이지의 학급 보상을 알려 줌
     $('mapNodes').querySelectorAll('.map-node:not(.now)').forEach(b => b.addEventListener('click', () => {
       const k = Number(b.dataset.k);
@@ -1940,10 +1942,15 @@
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(closeNotice, 2500);
     }));
+    // 동물을 아직 안 골랐으면 '동물 친구 고르기'로 안내
+    $('btnMapGo').textContent = isReady() ? '출발! ▶' : '🐾 동물 친구 고르기 ▶';
     show('map');
   }
 
-  $('btnMapGo').addEventListener('click', () => { sfx.boing(); goHome(); });
+  // 동물이 정해져 있으면 대기 화면, 아니면 동물 고르기
+  const isReady = () => data.students.length === STUDENT_COUNT;
+  function startPlay() { if (isReady()) goHome(); else openSetup(); }
+  $('btnMapGo').addEventListener('click', () => { sfx.boing(); startPlay(); });
   $('btnMap').addEventListener('click', openMap);
 
   // ───────── 선생님 메뉴 ─────────
@@ -2141,8 +2148,7 @@
 
   // ───────── 시작 ─────────
   // 처음 켜면 왕국 지도부터
-  if (data.students.length === STUDENT_COUNT) openMap();
-  else openSetup();
+  openMap();
 })();
 </script>
 </body>
