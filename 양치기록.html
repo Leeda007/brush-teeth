@@ -855,9 +855,32 @@
     .setup-cell .no { font-size: 20px; }
     .setup-cell .name { font-size: 16px; }
   }
+
+  /* 휴대폰·태블릿을 세로로 들었을 때: 가로로 돌려 달라는 안내 (앱은 가로 화면 기준) */
+  .rotate-tip { display: none; }
+  @media (orientation: portrait) and (max-width: 900px) {
+    .rotate-tip {
+      display: flex; position: fixed; inset: 0; z-index: 9999; flex-direction: column;
+      align-items: center; justify-content: center; gap: 24px; padding: 32px; text-align: center;
+      background: linear-gradient(180deg, #FFF6E5, #FDE7C8); color: #3D3A4B;
+    }
+    .rotate-tip img { width: 56vw; max-width: 280px; }
+    .rotate-tip .phone { font-size: 64px; animation: tipTurn 1.6s ease-in-out 2; }
+    .rotate-tip b { font-size: 26px; font-weight: 900; line-height: 1.35; }
+    .rotate-tip span { font-size: 17px; font-weight: 700; color: #7A7488; }
+    @keyframes tipTurn { 0%, 30% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
+  }
 </style>
 </head>
 <body>
+
+<!-- 세로 화면 안내 -->
+<div class="rotate-tip no-print">
+  <img src="images/logo.webp" alt="치카 동물 히어로즈">
+  <div class="phone">📱</div>
+  <b>휴대폰을 가로로<br>돌려 주세요</b>
+  <span>치카 왕국은 넓은 가로 화면에서 열려요</span>
+</div>
 
 <!-- 만든 사람 (모든 화면 오른쪽 아래, 터치를 막지 않음) -->
 <div class="credit no-print">만든 사람: 다정샘</div>
@@ -1959,6 +1982,9 @@
   // ───────── 화면 비율 맞추기 ─────────
   // 크기는 16:9 전자칠판 기준(vh)으로 만들었음. 화면이 그보다 좁으면(4:3 등) 전체를 조금 줄여서 겹치지 않게
   function fitScreen() {
+    if (matchMedia('(orientation: portrait) and (max-width: 900px)').matches) {   // 세로 휴대폰은 "가로로 돌려 주세요" 안내만
+      document.body.style.zoom = ''; return;
+    }
     const z = Math.min(1, (innerWidth / innerHeight) / (16 / 9));
     document.body.style.zoom = z < 0.98 ? z.toFixed(3) : '';
   }
