@@ -2073,7 +2073,7 @@
     const onerr = g.alt
       ? `if (this.dataset.f) { ${emojiFallback} } else { this.dataset.f = 1; this.src = '${g.alt}'; }`
       : emojiFallback;
-    $('guidePic').innerHTML = `<img src="images/guide-${n}.png" alt="" onerror="${onerr.replace(/"/g, '&quot;')}">`;
+    $('guidePic').innerHTML = `<img src="images/guide-${n}.webp" alt="" onerror="${onerr.replace(/"/g, '&quot;')}">`;
     $('guideDots').innerHTML = GUIDE.map((_, i) => `<span class="${i === guideStep ? 'on' : ''}"></span>`).join('');
     $('btnGuidePrev').disabled = guideStep === 0;
     $('btnGuideNext').innerHTML = guideStep === GUIDE.length - 1 ? '다 봤어요 ✓' : '다음 ▶';
