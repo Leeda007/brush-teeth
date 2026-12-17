@@ -1963,12 +1963,21 @@
     const W = innerWidth, H = innerHeight;
     if (W < H && W <= 900) {
       // 세로 휴대폰·태블릿: 앱 전체를 옆으로 눕혀서 가로 화면처럼 보여 줌 (폰을 안 돌려도 됨)
-      // vh는 실제 화면 높이(H) 기준이라, zoom으로 눕힌 화면 높이(W)에 맞게 줄임
-      const z = (W / H) * Math.min(1, (H / W) / (16 / 9));
+      // zoom은 휴대폰 브라우저(특히 아이폰)마다 그림 크기를 다르게 계산해서 그림이 잘림 → 모두 똑같이 동작하는 transform scale 사용
+      // 크기는 vh(실제 화면 높이 H 기준)로 그려지므로: 높이 H, 너비 H×(H/W)로 그린 뒤 W/H 배로 줄이고 90도 돌림
+      // 휴대폰은 주소창 때문에 100vh와 실제 화면 높이가 다를 수 있어 직접 잼
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;height:100vh;width:0;visibility:hidden';
+      document.documentElement.appendChild(probe);
+      const V = probe.getBoundingClientRect().height || H;
+      probe.remove();
+      const L = V * Math.max(H / W, 16 / 9);   // 그릴 너비 (태블릿처럼 덜 길쭉하면 16:9 확보)
+      const s = Math.min(W / V, H / L);        // 줄이는 배율
+      const gap = (W - V * s) / 2;              // 남는 공간은 가운데 정렬
       Object.assign(b, {
-        zoom: z.toFixed(4), position: 'fixed', left: '0', top: '0',
-        width: (H / z) + 'px', height: (W / z) + 'px',
-        transformOrigin: '0 0', transform: `translateX(${W / z}px) rotate(90deg)`,
+        zoom: '', position: 'fixed', left: '0', top: '0',
+        width: L + 'px', height: V + 'px',
+        transformOrigin: '0 0', transform: `translate(${W - gap}px, ${(H - L * s) / 2}px) rotate(90deg) scale(${s})`,
       });
       document.documentElement.classList.add('turned');
       return;
