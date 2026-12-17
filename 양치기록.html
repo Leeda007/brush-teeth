@@ -77,9 +77,12 @@
   }
 
   /* ───────── 첫 설정 ───────── */
-  #setup { align-items: center; justify-content: center; overflow: auto; }
-  .setup-box { width: 92vw; max-height: 96vh; display: flex; flex-direction: column; gap: 2vh; }
-  .setup-box h1 { font-size: 5vh; font-weight: 800; }
+  #setup { align-items: center; justify-content: center; overflow: hidden; }
+  .setup-box { width: 96vw; height: 95vh; display: flex; flex-direction: column; gap: 1.6vh; }
+  .setup-top { display: flex; align-items: center; gap: 3vh; }
+  .setup-box h1 { font-size: 5.4vh; font-weight: 900; display: flex; align-items: center; gap: 1.4vh; }
+  .setup-box h1 img { height: 9vh; margin: -1vh 0; }
+  .setup-top .class-size { margin-left: auto; }
   .setup-box p { font-size: 2.6vh; line-height: 1.6; color: var(--sub); font-weight: 500; }
   .setup-box p b { color: var(--ink); }
   .class-size { display: flex; align-items: center; gap: 1.6vh; font-size: 3.4vh; font-weight: 900; }
@@ -89,14 +92,30 @@
     font-size: 5vh; font-weight: 900; line-height: 1; display: grid; place-items: center;
   }
   .size-btn:disabled { opacity: 0.3; }
-  .setup-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.2vh; }
+  .setup-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.2vh; }
   .setup-cell {
-    background: var(--card); border-radius: 1.6vh; box-shadow: var(--shadow); min-width: 0;
-    display: flex; align-items: center; gap: 0.8vh; padding: 1vh 1.2vh;
+    position: relative; background: var(--card); border-radius: 2vh; box-shadow: var(--shadow); min-width: 0; min-height: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4vh; padding: 0.8vh;
   }
-  .setup-cell .no { font-weight: 800; font-size: 3vh; min-width: 3.8vh; }
-  .setup-cell .emoji { font-size: 5vh; }
-  .setup-cell .name { font-size: 2.4vh; color: var(--sub); white-space: nowrap; }
+  .setup-cell:active { transform: scale(0.97); }
+  .setup-cell .no {
+    position: absolute; top: 0.8vh; left: 1vh; font-weight: 900; font-size: 2.8vh;
+    background: #EAF6FF; border-radius: 999px; min-width: 4.4vh; text-align: center; padding: 0.2vh 0.8vh;
+  }
+  .setup-cell .emoji { font-size: 7vh; }
+  .setup-cell .name { font-size: 2.6vh; font-weight: 800; color: var(--ink); white-space: nowrap; }
+  .setup-cell .swap { position: absolute; top: 0.8vh; right: 1vh; font-size: 2.2vh; opacity: 0.45; }
+  .setup-box p.hint { font-size: 2.4vh; }
+  /* 동물 고르기 창 */
+  .pick-card { width: 88vw; max-height: 92vh; }
+  .pick-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.2vh; width: 100%; }
+  .pick-cell {
+    position: relative; background: #FBF8F2; border-radius: 1.8vh; padding: 0.8vh; border: 0.4vh solid transparent;
+    display: flex; flex-direction: column; align-items: center; gap: 0.2vh; font-size: 2.2vh; font-weight: 800;
+  }
+  .pick-cell.mine { border-color: var(--mint-d); background: #E6F7EE; }
+  .pick-cell .who { position: absolute; top: 0.4vh; right: 0.6vh; font-size: 1.7vh; color: var(--sub); }
+  .pick-cell .emoji { font-size: 5vh; }
   .setup-actions { display: flex; gap: 2vh; justify-content: flex-end; }
 
   /* ───────── 터치 높이 원칙 ─────────
@@ -814,16 +833,18 @@
 <!-- 첫 설정: 동물 배정 -->
 <section id="setup" class="screen">
   <div class="setup-box">
-    <h1>🦷 동물 친구 정하기</h1>
+    <div class="setup-top">
+    <h1><img src="images/logo.webp" alt="" onerror="this.remove()">동물 친구 정하기</h1>
     <div class="class-size no-print">
       <span>우리 반 학생 수</span>
       <button class="size-btn" id="btnSizeDown" aria-label="한 명 줄이기">−</button>
       <b id="sizeNum">23</b><span>명</span>
       <button class="size-btn" id="btnSizeUp" aria-label="한 명 늘리기">+</button>
     </div>
-    <p>
-      학생 수만큼 동물을 무작위로 정해 줍니다. <b>"이대로 시작"을 누르면 1년 동안 바뀌지 않아요.</b><br>
-      마음에 들 때까지 다시 섞을 수 있어요. 시작하기 전에 인쇄해 두면 아이들에게 알려 주기 좋아요.
+    </div>
+    <p class="hint no-print">
+      동물은 무작위로 정해져요. <b>칸을 누르면 그 친구의 동물을 바꿀 수 있어요.</b>
+      "이대로 시작"을 누르면 1년 동안 바뀌지 않아요.
     </p>
     <div id="setupGrid" class="setup-grid"></div>
     <div class="setup-actions no-print">
@@ -1078,6 +1099,16 @@
     <video id="videoPlayer" controls playsinline></video>
     <div class="row-btns" id="videoList"></div>
     <button class="g-btn home" id="btnVideoClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
+  </div>
+</div>
+
+<!-- 동물 하나 바꾸기 -->
+<div id="pickMenu" class="overlay">
+  <div class="notice-card test-card pick-card">
+    <h2 id="pickTitle"></h2>
+    <p>다른 친구가 쓰는 동물을 고르면 두 친구의 동물이 서로 바뀌어요.</p>
+    <div class="pick-grid" id="pickGrid"></div>
+    <button class="btn" id="btnPickClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
   </div>
 </div>
 
@@ -1437,10 +1468,43 @@
   $('btnSizeUp').addEventListener('click', () => { if (classSize < ANIMALS.length) { classSize++; sfx.tap(); makePending(); } });
 
   function renderSetup() {
-    $('setupGrid').innerHTML = pending.map(s =>
-      `<div class="setup-cell"><span class="no">${s.no}</span><span class="face">${faceHTML(s, 6)}</span><span class="name">${s.name}</span></div>`
+    const rows = Math.ceil(pending.length / 8);
+    $('setupGrid').style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    const size = rows <= 3 ? 11 : 8;
+    $('setupGrid').innerHTML = pending.map((s, i) =>
+      `<button class="setup-cell" data-i="${i}"><span class="no">${s.no}</span><span class="face">${faceHTML(s, size)}</span><span class="name">${s.name}</span></button>`
     ).join('');
+    $('setupGrid').querySelectorAll('.setup-cell').forEach(b => b.addEventListener('click', () => { sfx.tap(); openPick(Number(b.dataset.i)); }));
   }
+
+  // 한 친구의 동물 바꾸기: 이미 다른 친구가 쓰는 동물이면 서로 바꿈
+  let pickIndex = -1;
+  function openPick(i) {
+    pickIndex = i;
+    const me = pending[i];
+    $('pickTitle').textContent = `${me.no}번 친구의 동물 고르기`;
+    $('pickGrid').innerHTML = ANIMALS.map(a => {
+      const owner = pending.find(s => s.id === a.id);
+      const cls = owner === me ? ' mine' : '';
+      const who = owner ? `<span class="who">${owner.no}번</span>` : '';
+      return `<button class="pick-cell${cls}" data-id="${a.id}">${who}${faceHTML(a, 7)}<span>${a.name}</span></button>`;
+    }).join('');
+    $('pickGrid').querySelectorAll('.pick-cell').forEach(b => b.addEventListener('click', () => choosePick(b.dataset.id)));
+    $('pickMenu').classList.add('on');
+  }
+  function choosePick(id) {
+    const me = pending[pickIndex];
+    const a = ANIMAL_BY_ID[id];
+    const other = pending.find(s => s.id === id);
+    if (other && other !== me) Object.assign(other, { id: me.id, name: me.name, emoji: me.emoji });
+    Object.assign(me, { id: a.id, name: a.name, emoji: a.emoji });
+    // 다시 섞기·학생 수를 바꿔도 지금 고른 것이 유지되도록 순서에 반영
+    shuffled = [...pending.map(s => ANIMAL_BY_ID[s.id]), ...shuffled.filter(x => !pending.some(s => s.id === x.id))];
+    sfx.check();
+    $('pickMenu').classList.remove('on');
+    renderSetup();
+  }
+  $('btnPickClose').addEventListener('click', () => $('pickMenu').classList.remove('on'));
 
   $('btnShuffle').addEventListener('click', () => { sfx.tap(); openSetup(); });
   $('btnSetupBack').addEventListener('click', () => { sfx.tap(); openMap(); });
