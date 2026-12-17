@@ -730,11 +730,28 @@
   .ask-box .btn { font-size: 3vh; font-weight: 900; padding: 2vh 1vh; }
   .row-btns .btn { flex: 1; }
   .btn.primary { background: var(--mint-d); color: #fff; }
-  .reward-card { width: 80vw; max-height: 92vh; }
-  .reward-list { display: grid; grid-template-columns: 1fr 1fr; gap: 1vh 2.4vh; width: 100%; overflow: auto; }
-  .reward-list label { display: flex; align-items: center; gap: 1vh; font-size: 2.2vh; font-weight: 800; }
-  .reward-list label b { flex: none; width: 17vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .reward-list input { flex: 1; min-width: 0; font: inherit; font-size: 2.4vh; padding: 1vh 1.4vh; border-radius: 1vh; border: 0.3vh solid #DDD7CC; }
+  /* 학급 보상: 아이들도 함께 보도록 화면 가득, 큰 글씨 */
+  .reward-card { width: 96vw; height: 94vh; max-height: none; gap: 1.4vh; }
+  .reward-card h2 { font-size: 5vh; }
+  .reward-card > p { font-size: 2.6vh; }
+  .reward-card .row-btns .btn { font-size: 3vh; font-weight: 900; padding: 1.8vh 1vh; }
+  .reward-list { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); box-sizing: border-box; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1.2vh 2vh; width: 100%; }
+  .reward-row {
+    display: flex; align-items: center; gap: 1.6vh; min-height: 0; min-width: 0; padding: 0.6vh 1.6vh 0.6vh 1vh;
+    background: #FBF8F2; border-radius: 2vh; border: 0.4vh solid transparent;
+  }
+  .reward-row.clear { background: #E6F7EE; }
+  .reward-row.now { border-color: #FFC531; background: #FFF6D8; }
+  .reward-row .r-pic { flex: none; width: 10vh; height: 10vh; display: grid; place-items: center; position: relative; font-size: 5vh; font-weight: 900; color: #B5AFA4; }
+  .reward-row .r-pic img { width: 100%; height: 100%; object-fit: contain; }
+  .reward-row.clear .r-pic::after { content: '🚩'; position: absolute; top: -0.6vh; right: -0.8vh; font-size: 3.4vh; }
+  .reward-row .r-stage { flex: none; width: 19vh; display: flex; flex-direction: column; font-size: 2.2vh; font-weight: 800; color: var(--sub); line-height: 1.3; }
+  .reward-row .r-stage b { font-size: 2.7vh; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reward-row input {
+    flex: 1; min-width: 0; font: inherit; font-size: 3.6vh; font-weight: 900; color: var(--ink);
+    padding: 1.2vh 1.6vh; border-radius: 1.4vh; border: 0.4vh solid #E6DFD2; background: #fff;
+  }
+  .reward-row input:focus { outline: none; border-color: var(--mint-d); }
   #rewardBox { background: rgba(61, 58, 75, 0.55); }
   .chest-card { display: flex; flex-direction: column; align-items: center; gap: 2vh; text-align: center; }
   .chest-stage { font-size: 8vh; color: #FFD84D; --o: 0.6vh; }
@@ -2113,9 +2130,16 @@
   }
 
   function openRewardEdit(list = (Array.isArray(data.rewards) ? data.rewards : DEFAULT_REWARDS)) {
-    $('rewardList').innerHTML = MONSTERS.map((name, i) =>
-      `<label><b>${i + 1}. ${name}</b><input data-i="${i}" maxlength="30" value="${String(list[i] || '').replace(/"/g, '&quot;')}"></label>`
-    ).join('');
+    // 지금 회차(10마리 단위)의 스테이지: 물리친 곳 🚩, 지금 괴물 강조, 아직 안 만난 괴물은 "?"
+    const now = data.monster.index % MONSTERS.length;
+    $('rewardList').innerHTML = MONSTERS.map((name, i) => {
+      const cls = i < now ? ' clear' : i === now ? ' now' : '';
+      const pic = i <= now ? monsterImgHTML(i, '') : '?';
+      const who = i <= now ? name : '???';
+      return `<label class="reward-row${cls}"><span class="r-pic">${pic}</span>` +
+        `<span class="r-stage">STAGE ${i + 1}<b>${who}</b></span>` +
+        `<input data-i="${i}" maxlength="20" value="${String(list[i] || '').replace(/"/g, '&quot;')}"></label>`;
+    }).join('');
     $('rewardMenu').classList.add('on');
   }
   $('btnRewardEdit').addEventListener('click', () => openRewardEdit());
