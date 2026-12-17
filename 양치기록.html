@@ -764,7 +764,11 @@
   #rewardBox { background: rgba(61, 58, 75, 0.55); }
   .chest-card { display: flex; flex-direction: column; align-items: center; gap: 2vh; text-align: center; }
   .chest-stage { font-size: 8vh; color: #FFD84D; --o: 0.6vh; }
-  .chest { font-size: 30vh; line-height: 1; }
+  .chest { line-height: 1; position: relative; }
+  .chest img { height: 32vh; display: block; filter: drop-shadow(0 1.6vh 2vh rgba(0,0,0,0.25)); }
+  .chest.open::after { content: '✨'; position: absolute; top: -2vh; right: -4vh; font-size: 9vh; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif; }
+  .gift-ico { height: 1.2em; vertical-align: middle; margin: -0.3em 0.1em 0 0; }
+  .notice-gift { height: 16vh; }
   .chest.shake { animation: shake 0.5s ease-out 2; }
   .chest.open { animation: popc2 0.5s cubic-bezier(.3,1.6,.5,1) 1; }
   @keyframes popc2 { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
@@ -774,7 +778,7 @@
   }
   .chest-text.on { opacity: 1; animation: popc2 0.45s ease-out 1; }
   .chest-hint { font-size: 2.6vh; color: #fff; font-weight: 700; opacity: 0.8; }
-  .map-node .gift { position: absolute; bottom: -1.2vh; right: -1.6vh; font-size: 3.6vh; }
+  .map-node .gift { position: absolute; bottom: -1.4vh; right: -2vh; width: 4.8vh; height: 4.8vh; object-fit: contain; filter: drop-shadow(0 0.4vh 0.4vh rgba(0,0,0,0.2)); }
   .kings-card { width: 70vw; max-height: 92vh; }
   .kings-list { display: flex; flex-wrap: wrap; gap: 1.2vh; width: 100%; max-height: 46vh; overflow: auto; justify-content: center; }
   .king { display: flex; align-items: center; gap: 1vh; padding: 0.8vh 1.6vh; border-radius: 1.4vh; background: #FFF3C4; font-size: 2.4vh; font-weight: 800; }
@@ -1082,7 +1086,7 @@
 <!-- 학급 보상 정하기 -->
 <div id="rewardMenu" class="overlay">
   <div class="notice-card test-card reward-card">
-    <h2>🎁 학급 보상 정하기</h2>
+    <h2><img class="gift-ico" src="images/icon-gift.png" alt="🎁"> 학급 보상 정하기</h2>
     <p>괴물을 물리칠 때마다 반 전체가 받는 보상이에요. 글자를 눌러 바꿀 수 있어요.</p>
     <div class="reward-list" id="rewardList"></div>
     <div class="row-btns">
@@ -1097,7 +1101,7 @@
 <div id="rewardBox" class="overlay">
   <div class="chest-card">
     <div class="chest-stage game-text" id="chestStage">STAGE 1 클리어!</div>
-    <div class="chest emoji" id="chestIcon">🎁</div>
+    <div class="chest" id="chestIcon"><img src="images/icon-gift.png" alt="🎁"></div>
     <div class="chest-text" id="chestText"></div>
     <div class="chest-hint">화면을 누르면 닫혀요</div>
   </div>
@@ -2094,7 +2098,7 @@
       const boss = n === MAP_POINTS.length - 1 ? ' boss' : '';
       const inner = k <= i ? monsterImgHTML(k, '') : '?';
       const here = k === i ? `<span class="here">지금 여기! ${monsterName(k)}</span>` : '';
-      const gift = k >= i ? '<span class="gift">🎁</span>' : '';
+      const gift = k >= i ? '<img class="gift" src="images/icon-gift.png" alt="">' : '';
       return `<button class="map-node ${cls}${boss}" data-k="${k}" style="left:${x}%;top:${y}%">${inner}${here}${gift}<span class="num">${k + 1}</span></button>`;
     }).join('') + (() => { const p = MAP_POINTS[i - start]; return p ? `<div class="map-spot" style="left:${p[0]}%;top:${p[1]}%"></div>` : ''; })();
     $('mapNodes').querySelectorAll('.map-node.now').forEach(b => b.addEventListener('click', () => { sfx.tap(); startPlay(); }));
@@ -2102,7 +2106,7 @@
     $('mapNodes').querySelectorAll('.map-node:not(.now)').forEach(b => b.addEventListener('click', () => {
       const k = Number(b.dataset.k);
       sfx.notice();
-      $('noticeFace').innerHTML = '<span class="emoji">' + (k < i ? '🚩' : '🎁') + '</span>';
+      $('noticeFace').innerHTML = k < i ? '<span class="emoji">🚩</span>' : '<img class="notice-gift" src="images/icon-gift.png" alt="">';
       $('noticeText').innerHTML = `STAGE ${k + 1} 보상<br>${rewardOf(k)}` + (k < i ? '<br><small>(받았어요!)</small>' : '');
       $('notice').classList.add('on');
       clearTimeout(noticeTimer);
@@ -2159,14 +2163,14 @@
   function showRewardBox(index) {
     rewardTimers.forEach(clearTimeout);
     $('chestStage').textContent = `STAGE ${index + 1} 클리어!`;
-    $('chestIcon').textContent = '🎁';
-    $('chestIcon').className = 'chest emoji shake';
+    $('chestIcon').className = 'chest shake';
     $('chestText').className = 'chest-text';
-    $('chestText').textContent = '🎁 ' + rewardOf(index);
+    $('chestText').innerHTML = '<img class="gift-ico" src="images/icon-gift.png" alt="🎁"> ';
+    $('chestText').append(rewardOf(index));
     $('rewardBox').classList.add('on');
     sfx.appear();
     rewardTimers = [
-      setTimeout(() => { $('chestIcon').textContent = '🎉'; $('chestIcon').className = 'chest emoji open'; $('chestText').className = 'chest-text on'; sfx.win(); }, 1100),
+      setTimeout(() => { $('chestIcon').className = 'chest open'; $('chestText').className = 'chest-text on'; sfx.win(); }, 1100),
       setTimeout(closeRewardBox, 9000),
     ];
   }
