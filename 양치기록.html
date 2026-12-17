@@ -786,6 +786,38 @@
   .kings-list { display: flex; flex-wrap: wrap; gap: 1.2vh; width: 100%; max-height: 46vh; overflow: auto; justify-content: center; }
   .king { display: flex; align-items: center; gap: 1vh; padding: 0.8vh 1.6vh; border-radius: 1.4vh; background: #FFF3C4; font-size: 2.4vh; font-weight: 800; }
 
+  /* ───────── 선생님 사용 방법 ───────── */
+  .help-q { font-weight: 900; color: #2F7FC8; }
+  #btnHelp { font-size: 3.4vh; }
+  .map-help {
+    position: absolute; right: 3vh; top: 3vh; z-index: 3; display: flex; align-items: center; gap: 1vh;
+    padding: 0.8vh 2.6vh 0.8vh 0.9vh; border-radius: 999px; background: rgba(255,255,255,0.92);
+    box-shadow: 0 0.6vh 0 rgba(30,90,160,0.35); font-size: 3.6vh;
+  }
+  .map-help span { font-size: 2.6vh; font-weight: 800; color: #3D3A4B; }
+  .help-card {
+    width: 94vw; height: 92vh; background: var(--card); border-radius: 3vh; box-shadow: var(--shadow);
+    padding: 3vh 4vh; display: flex; flex-direction: column; gap: 2vh; color: #3D3A4B;
+  }
+  .help-head { display: flex; align-items: center; justify-content: space-between; }
+  .help-head h2 { font-size: 4.4vh; font-weight: 900; }
+  .help-head .btn { width: auto; font-size: 2.6vh; padding: 1.2vh 3vh; }
+  .help-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2vh; }
+  .help-grid section { background: #fff; border-radius: 2.4vh; padding: 2.4vh 3vh; min-height: 0; overflow: auto; }
+  .help-grid h3 { display: flex; align-items: center; gap: 1.2vh; font-size: 3vh; font-weight: 900; margin-bottom: 1.4vh; }
+  .help-grid h3 b {
+    width: 4.2vh; height: 4.2vh; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: linear-gradient(180deg, #FFE98A, #FFC531); font-size: 2.6vh;
+  }
+  .help-grid ol, .help-grid ul { padding-left: 2.6vh; display: flex; flex-direction: column; gap: 1vh; font-size: 2.3vh; font-weight: 600; line-height: 1.45; }
+  .help-grid li b { font-weight: 900; }
+  .help-grid em { font-style: normal; font-weight: 900; color: #2A8A50; background: #E5F6EC; padding: 0 0.8vh; border-radius: 0.8vh; }
+  .help-grid ul.help-icons { list-style: none; padding-left: 0; gap: 0.4vh; }
+  .help-icons li { display: flex; align-items: center; gap: 1.4vh; }
+  .help-icons img, .help-full { width: 3.8vh; height: 3.8vh; object-fit: contain; flex: none; display: grid; place-items: center; font-size: 3vh; color: var(--sub); }
+  .help-warn { background: #FFF6E5 !important; }
+  .help-warn h3 b { background: linear-gradient(180deg, #FFB199, #FF7A59); color: #fff; }
+
   /* ───────── 내 기록장 ───────── */
   #record {
     flex-direction: column; padding: 2.4vh 3vh; gap: 1.6vh;
@@ -922,6 +954,7 @@
                 <button id="btnKings" class="icon-btn" title="이번 주 양치왕"><img class="btn-ico" src="images/icon-king.png" alt="🏆"></button>
                 <button id="btnReset" class="icon-btn" title="초기화"><img class="btn-ico" src="images/icon-reset.png" alt="🔄"></button>
                 <button class="icon-btn" id="btnFull" title="전체 화면">⛶</button>
+                <button class="icon-btn help-q" id="btnHelp" title="사용 방법">?</button>
           </div>
           <div class="clock-label" id="clockLabel"></div>
           <div class="clock-time" id="clockTime">--:--</div>
@@ -1017,6 +1050,7 @@
     <div class="map-castle"><b>🏰 치카 성</b></div>
     <div id="mapNodes"></div>
   </div>
+  <button class="map-help help-q" id="btnMapHelp" title="선생님 사용 방법">?<span>사용 방법</span></button>
   <button class="map-guide" id="btnMapGuide"><img src="images/logo.webp" alt="" onerror="this.remove()">양치 방법</button>
   <button class="map-go game-text" id="btnMapGo">출발! ▶</button>
 </section>
@@ -1126,6 +1160,56 @@
   </div>
 </div>
 
+
+<!-- 선생님용 사용 방법 -->
+<div id="helpBox" class="overlay">
+  <div class="help-card">
+    <div class="help-head">
+      <h2>선생님 사용 방법</h2>
+      <button class="btn" id="btnHelpClose"><img class="close-ico" src="images/icon-close.png" alt="">닫기</button>
+    </div>
+    <div class="help-grid">
+      <section>
+        <h3><b>1</b>매일 이렇게 써요</h3>
+        <ol>
+          <li><b>처음 한 번</b>: 왕국 지도에서 <em>동물 친구 고르기</em> → 우리 반 학생 수를 정하고 → 칸을 눌러 동물을 바꾼 뒤 <em>이대로 시작</em></li>
+          <li>점심 양치를 마친 아이가 <b>자기 번호 카드</b>를 눌러요</li>
+          <li>한 것(2분 동안 · 어금니 안쪽 · 혀)을 고르고 <em>완료!</em></li>
+          <li>고른 개수만큼 <b>별</b>이 생겨서 반 전체가 함께 <b>세균 괴물을 공격</b>해요</li>
+        </ol>
+      </section>
+      <section>
+        <h3><b>2</b>위쪽 버튼 (선생님용)</h3>
+        <ul class="help-icons">
+          <li><img src="images/timer.png" alt="">타이머 — 정한 시간을 화면에 띄워요</li>
+          <li><img src="images/icon-map.png" alt="">왕국 지도 — 지금까지 물리친 괴물</li>
+          <li><img src="images/icon-gift.png" alt="">학급 보상 — 괴물마다 받을 보상 정하기</li>
+          <li><img src="images/icon-king.png" alt="">이번 주 양치왕 — 별을 많이 모은 친구들</li>
+          <li><img src="images/icon-reset.png" alt="">초기화 — 오늘 기록 지우기 · 처음부터 다시</li>
+          <li><span class="help-full">⛶</span>전체 화면으로 크게 보기</li>
+        </ul>
+      </section>
+      <section>
+        <h3><b>3</b>보상 · 배지 · 기록장</h3>
+        <ul>
+          <li>괴물을 물리치면 <b>선물 상자</b>가 열리며 학급 보상이 나와요</li>
+          <li>별이 쌓이면 아이마다 <b>배지</b>를 받아요 (별 10개, 30개, 60개 …)</li>
+          <li>오늘 이미 한 아이가 카드를 다시 누르면 <b>내 기록장</b>이 열려요</li>
+          <li>왕국 지도의 <em>양치 방법</em>에서 바르게 닦는 법을 함께 볼 수 있어요</li>
+        </ul>
+      </section>
+      <section class="help-warn">
+        <h3><b>!</b>기록은 이 기기에만 저장돼요</h3>
+        <ul>
+          <li>기록은 <b>지금 쓰는 컴퓨터 · 지금 쓰는 브라우저</b>에만 저장돼요 (인터넷에 올라가지 않아요)</li>
+          <li>다른 컴퓨터나 다른 선생님과는 <b>공유되지 않아요</b></li>
+          <li>브라우저의 <b>인터넷 사용 기록(쿠키 · 사이트 데이터)을 지우면</b> 기록이 사라질 수 있어요</li>
+          <li>매일 <b>같은 기기, 같은 브라우저</b>로 열어 주세요</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
 
 <!-- 양치 영상 -->
 <div id="videoBox" class="overlay">
@@ -2305,6 +2389,14 @@
   $('btnKingsThis').addEventListener('click', () => { kingsWeek = 0; renderKings(); });
   $('btnKingsLast').addEventListener('click', () => { kingsWeek = -1; renderKings(); });
   $('btnKingsClose').addEventListener('click', () => $('kingsMenu').classList.remove('on'));
+
+  // ───────── 선생님 사용 방법 ─────────
+  const openHelp = () => $('helpBox').classList.add('on');
+  const closeHelp = () => $('helpBox').classList.remove('on');
+  $('btnHelp').addEventListener('click', openHelp);
+  $('btnMapHelp').addEventListener('click', openHelp);
+  $('btnHelpClose').addEventListener('click', closeHelp);
+  $('helpBox').addEventListener('click', e => { if (e.target.id === 'helpBox') closeHelp(); });
 
   // ───────── 양치 영상 ─────────
   // videos 폴더에 양치영상1.mp4 ~ 양치영상5.mp4 를 넣으면 "양치 방법" 화면에 버튼이 생김 (인터넷 필요 없음)
