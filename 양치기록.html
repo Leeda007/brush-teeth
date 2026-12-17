@@ -151,7 +151,7 @@
   .brand { display: flex; align-items: center; gap: 1.8vh; }
   .logo { height: 14vh; margin: -1vh 0 -1vh -1vh; aspect-ratio: 1 / 1; object-fit: contain; flex: none; filter: drop-shadow(0 0.6vh 0.8vh rgba(61,58,75,0.18)); }
   .logo-fallback { font-size: 10vh; }
-  .brand-title { font-size: 5.8vh; line-height: 1.12; color: #fff; }
+  .brand-title { font-size: 7.6vh; line-height: 1.08; color: #fff; --o: 0.5vh; letter-spacing: -0.03em; }
   .brand-title span { color: #FFD84D; }
   .count-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 2vh; }
   .count-label { font-size: 2.8vh; color: var(--sub); font-weight: 700; line-height: 1.4; }
@@ -385,7 +385,16 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .map-node.now .here { font-size: 3.4vh; padding: 0.8vh 2vh; border: 0.4vh solid #FFD84D; }
-  .map-castle, .map-head, .map-go { z-index: 3; }
+  .map-castle, .map-head, .map-go, .map-guide { z-index: 3; }
+  /* 양치 방법 보기: 지도 왼쪽 아래 (아이 손이 닿는 높이) */
+  .map-guide {
+    position: absolute; left: 3vh; bottom: 3vh; display: flex; align-items: center; gap: 1vh;
+    padding: 1vh 3.4vh 1vh 1.6vh; border-radius: 999px; background: #fff; border: 0.7vh solid #A9DBFF;
+    box-shadow: 0 1vh 0 #6FB7EC, 0 2vh 2.4vh rgba(30,90,160,0.25);
+    font-size: 4.4vh; font-weight: 900; color: #2F7FC8;
+  }
+  .map-guide img { height: 9vh; margin: -1.4vh 0; }
+  .map-guide:active { transform: translateY(0.8vh); box-shadow: 0 0.2vh 0 #6FB7EC; }
   .credit {
     position: fixed; right: 1.2vh; bottom: 0.4vh; z-index: 50; pointer-events: none;
     font-size: 1.8vh; font-weight: 800; color: rgba(61,58,75,0.75);
@@ -1001,6 +1010,7 @@
     <div class="map-castle"><b>🏰 치카 성</b></div>
     <div id="mapNodes"></div>
   </div>
+  <button class="map-guide" id="btnMapGuide"><img src="images/logo.webp" alt="" onerror="this.remove()">양치 방법</button>
   <button class="map-go game-text" id="btnMapGo">출발! ▶</button>
 </section>
 
@@ -1545,7 +1555,7 @@
 
     const grid = $('grid');
     grid.innerHTML = '';
-    const rows = Math.ceil((data.students.length + 1) / 8);
+    const rows = Math.ceil(data.students.length / 8);
     const faceSize = rows <= 3 ? 12 : 8;   // 학생이 많아 4줄이면 얼굴을 조금 작게
     grid.classList.toggle('many', rows > 3);
     data.students.forEach(s => {
@@ -1560,17 +1570,8 @@
       grid.appendChild(b);
     });
 
-    // 남는 칸에는 "양치 방법 보기" 버튼
-    // 학생 수에 맞춰 줄 수 정하기 (한 줄에 8칸, 마지막 칸은 양치 방법)
+    // 학생 수에 맞춰 줄 수 정하기 (한 줄에 8칸). 양치 방법은 왕국 지도 화면에 있음
     grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-    {
-      // 양치 방법 보기 (아이 손이 닿는 아래쪽 칸)
-      const m = document.createElement('button');
-      m.className = 'guide-cell';
-      m.innerHTML = '<img src="images/logo.webp" alt="" onerror="this.remove()"><div>양치 방법</div>';
-      m.addEventListener('click', () => { sfx.tap(); openGuide(); });
-      grid.appendChild(m);
-    }
     renderMonster();
   }
 
@@ -2072,9 +2073,10 @@
   $('btnGuideNext').addEventListener('click', () => {
     sfx.tap();
     if (guideStep < GUIDE.length - 1) { guideStep++; renderGuide(); }
-    else goHome();
+    else openMap();
   });
-  $('btnGuideHome').addEventListener('click', () => { sfx.tap(); goHome(); });
+  $('btnGuideHome').addEventListener('click', () => { sfx.tap(); openMap(); });
+  $('btnMapGuide').addEventListener('click', () => { sfx.tap(); openGuide(); });
 
   // ───────── 양치 왕국 지도 (첫 화면) ─────────
   // 화면 위치(%): 치카 성에서 출발해 오른쪽 위 세균 대왕까지 구불구불
