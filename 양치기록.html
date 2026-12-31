@@ -405,8 +405,9 @@
   .map-guide.cavity { border-color: #FFC2D6; color: #D0457A; box-shadow: 0 1vh 0 #F08AAE, 0 2vh 2.4vh rgba(160,30,90,0.2); }
   .map-guide.cavity:active { box-shadow: 0 0.2vh 0 #F08AAE; }
   .map-guide:active { transform: translateY(0.8vh); box-shadow: 0 0.2vh 0 #6FB7EC; }
+  .credit img { height: 2.5vh; width: auto; display: block; }
   .credit {
-    position: fixed; right: 1.2vh; bottom: 0.4vh; z-index: 50; pointer-events: none;
+    display: flex; align-items: center; gap: 0.8vh; position: fixed; right: 1.2vh; bottom: 0.4vh; z-index: 50; pointer-events: none;
     font-size: 1.8vh; font-weight: 800; color: rgba(61,58,75,0.75);
     background: rgba(255,255,255,0.7); border-radius: 999px; padding: 0.2vh 1.2vh;
   }
@@ -899,7 +900,7 @@
 <body>
 
 <!-- 만든 사람 (모든 화면 오른쪽 아래, 터치를 막지 않음) -->
-<div class="credit no-print">만든 사람: 다정샘</div>
+<div class="credit no-print">만든이 <img src="images/maker-logo.webp" alt="디제이쌤" width="960" height="247" draggable="false"></div>
 <div id="saveError" class="save-error" hidden>⚠ 기록이 저장되지 않고 있어요. 선생님께 알려 주세요.</div>
 
 <!-- 첫 설정: 동물 배정 -->
